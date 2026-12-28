@@ -1,0 +1,3 @@
+# Reviewed false alarms, one fingerprint per line. Never add a real secret here: revoke it instead.
+# The made-up Idempotency-Key in the first version of the docs/api.md example.
+868a382691c294cf6d304819aa9f32c055826f43:docs/api.md:generic-api-key:275

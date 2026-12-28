@@ -272,7 +272,7 @@ All for landlords.
 
 ```http
 POST /api/v1/payments
-Idempotency-Key: 6f0c1f0e-6a0e-4a53-9a43-0a4f6f1f7c11
+Idempotency-Key: <a new UUID>
 
 {
   "leaseId": "…", "amount": "50000000", "currency": "LBP", "method": "CASH",

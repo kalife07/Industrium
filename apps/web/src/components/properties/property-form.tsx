@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/ui/action-form";
 import type { Field } from "@/components/ui/field";
 import { apiGet, attempt, type Schemas } from "@/lib/api";
 import { saveProperty } from "@/lib/properties/actions";
-import { CAZAS, CHOSEN_STATUSES, PROPERTY_TYPES } from "@/lib/properties/options";
+import { type Building, CAZAS, CHOSEN_STATUSES, PROPERTY_TYPES } from "@/lib/properties/options";
 
 import { sortedByLabel } from "./sorted";
 
@@ -13,9 +13,12 @@ type PropertyField = keyof Messages["properties"]["fields"];
 
 export async function PropertyForm({
   property,
+  building,
   locale,
 }: {
   property?: Schemas["PropertyOut"];
+  /** For a new unit in a building that already exists. */
+  building?: Building | null;
   locale: Locale;
 }) {
   const t = await getTranslations("properties");
@@ -41,7 +44,7 @@ export async function PropertyForm({
     <ActionForm
       action={saveProperty.bind(null, property?.id ?? null)}
       submit={t("save")}
-      values={property && toValues(property)}
+      values={property ? toValues(property) : building ? inBuilding(building) : undefined}
       groups={[
         {
           title: t("groups.essentials"),
@@ -93,6 +96,10 @@ export async function PropertyForm({
       ]}
     />
   );
+}
+
+function inBuilding({ name, caza, city }: Building): Record<string, string> {
+  return { building: name, caza, city };
 }
 
 function toValues(property: Schemas["PropertyOut"]): Record<string, string> {

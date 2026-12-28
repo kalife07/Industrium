@@ -220,6 +220,21 @@ class Demo:
         works = self.unit("F1", flat, Caza.ZAHLE, "Zahle")
         works.status = PropertyStatus.UNDER_RENOVATION
 
+        # One building with every kind of unit. Its owner isn't the agency.
+        marina = {
+            "building": "Marina Tower",
+            "neighborhood": "Kaslik",
+            "owner_name": "Samir Example",
+            "owner_name_ar": "سمير مثال",
+            "owner_phone": "+96170000200",
+        }
+        caza, city = Caza.KESERWAN, "Jounieh"
+        cafe = self.unit("M1", shop, caza, city, floor="GF", area_m2=Decimal(95), **marina)
+        self.unit("M2", PropertyType.OFFICE, caza, city, floor="1", area_m2=Decimal(80), **marina)
+        home = self.unit("M3", flat, caza, city, floor="2", area_m2=Decimal(180), **marina)
+        painted = self.unit("M4", flat, caza, city, floor="3", area_m2=Decimal(180), **marina)
+        painted.status = PropertyStatus.UNDER_RENOVATION
+
         # Past its agreed end, but the tenant is still protected. Pays partly in LBP.
         lease, charges = self.lease(
             a1, "Karim Haddad", "+96170000001", 650, add_months(self.month, -13), 12
@@ -267,6 +282,16 @@ class Demo:
             frequency=PaymentFrequency.ANNUAL,
         )
         self.pay(lease, charges[0])
+
+        for unit, name, phone, rent, months_ago in (
+            (cafe, "Cafe Zeytoun", "+96170000007", 1200, 7),
+            (home, "Tala Mansour", "+96170000008", 850, 3),
+        ):
+            lease, charges = self.lease(
+                unit, name, phone, rent, add_months(self.month, -months_ago), 36
+            )
+            for charge in self.due(charges):
+                self.pay(lease, charge)
 
         self.ticket(a1, TicketCategory.PLUMBING, "Kitchen sink leaks", TicketStatus.OPEN)
         self.ticket(a2, TicketCategory.ELEVATOR, "Elevator stops at floor 2", TicketStatus.OPEN)

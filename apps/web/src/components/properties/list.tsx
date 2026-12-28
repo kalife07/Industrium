@@ -2,14 +2,20 @@ import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
 import { LoadError } from "@/components/ui/block";
+import { Pages } from "@/components/ui/pages";
 import { buttonStyle, cardStyle, linkStyle } from "@/components/ui/styles";
 import { Link } from "@/i18n/navigation";
 import { apiGet, attempt } from "@/lib/api";
-import type { PropertyFilters } from "@/lib/properties/options";
+import {
+  type Building,
+  buildingLink,
+  chosen,
+  type PropertyFilters,
+} from "@/lib/properties/options";
 
-import { PropertyName, PropertyPlace } from "./place";
-import { StatusBadge } from "./status-badge";
+import { BuildingCard, PropertyCard } from "./card";
 
+/** Everything the landlord has. A building with several units is one entry. */
 export async function PropertyList({
   filters,
   locale,
@@ -17,19 +23,16 @@ export async function PropertyList({
   filters: PropertyFilters;
   locale: Locale;
 }) {
-  const list = await attempt(apiGet("/api/v1/properties", { query: filters }));
+  const list = await attempt(apiGet("/api/v1/property-groups", { query: filters }));
   if (!list) return <LoadError />;
 
   const t = await getTranslations({ locale, namespace: "properties" });
-  const { page, pageSize, total } = list.meta;
-  const chosen = { ...filters, page: undefined };
-  const isFiltered = Object.values(chosen).some(Boolean);
-
-  if (total === 0) {
+  const query = chosen(filters);
+  if (list.meta.total === 0) {
     return (
       <div className={`${cardStyle} flex flex-col items-start gap-4`}>
-        <p className="text-slate-700">{t(isFiltered ? "noResults" : "none")}</p>
-        {isFiltered ? (
+        <p className="text-slate-700">{t(Object.keys(query).length ? "noResults" : "none")}</p>
+        {Object.keys(query).length ? (
           <Link href="/properties" className={linkStyle}>
             {t("filters.clear")}
           </Link>
@@ -41,62 +44,75 @@ export async function PropertyList({
       </div>
     );
   }
-
   return (
     <>
-      <p className="text-sm text-slate-600">{t("count", { count: total })}</p>
-      <ul className="grid gap-4 md:grid-cols-2">
-        {list.data.map((property) => (
-          <li key={property.id} className="min-w-0">
-            <Link
-              href={`/properties/${property.id}`}
-              className={`${cardStyle} flex h-full flex-col gap-2 hover:border-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700`}
-            >
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0 font-semibold wrap-anywhere">
-                  <PropertyName property={property} />
-                </span>
-                <StatusBadge status={property.status} />
-              </span>
-              <span className="text-sm wrap-anywhere text-slate-600">
-                <PropertyPlace property={property} />
-              </span>
-              {property.currentLease && (
-                <span className="text-sm wrap-anywhere">
-                  {t("tenant")} <bdi>{property.currentLease.tenantName}</bdi>
-                </span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Pages page={page} last={Math.max(1, Math.ceil(total / pageSize))} chosen={chosen} />
+      <p className="text-sm text-slate-600">{t("count", { count: list.meta.total })}</p>
+      <Cards>
+        {list.data.map(({ building, property }) => {
+          if (building) {
+            const key = [building.name, building.caza, building.city].join("|");
+            return <BuildingCard key={key} building={building} filters={filters} />;
+          }
+          return property && <PropertyCard key={property.id} property={property} />;
+        })}
+      </Cards>
+      <Pages meta={list.meta} pathname="/properties" query={query} />
     </>
   );
 }
 
-async function Pages({
-  page,
-  last,
-  chosen,
+export async function UnitList({
+  building,
+  filters,
+  locale,
 }: {
-  page: number;
-  last: number;
-  chosen: Record<string, string | undefined>;
+  building: Building;
+  filters: PropertyFilters;
+  locale: Locale;
 }) {
-  if (last === 1 && page === 1) return null;
-  const t = await getTranslations("pages");
-  const query = Object.fromEntries(Object.entries(chosen).filter(([, value]) => value));
-  const link = (to: number, label: string) => (
-    <Link href={{ pathname: "/properties", query: { ...query, page: to } }} className={linkStyle}>
-      {label}
-    </Link>
+  const { name, caza, city } = building;
+  const list = await attempt(
+    apiGet("/api/v1/properties", { query: { ...filters, building: name, caza, city } }),
   );
+  if (!list) return <LoadError />;
+
+  const t = await getTranslations({ locale, namespace: "properties" });
+  const query = chosen({ ...filters, caza: undefined });
+  const isFiltered = Object.keys(query).length > 0;
   return (
-    <nav aria-label={t("label")} className="flex items-center justify-between gap-4">
-      <span>{page > 1 && link(Math.min(page - 1, last), t("previous"))}</span>
-      <span className="text-sm text-slate-600">{t("position", { page, last })}</span>
-      <span>{page < last && link(page + 1, t("next"))}</span>
-    </nav>
+    <>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 text-sm">
+        <p className="text-slate-600">
+          {t(isFiltered ? "building.matching" : "building.units", { count: list.meta.total })}
+        </p>
+        {isFiltered && (
+          <Link href={buildingLink(building)} className={linkStyle}>
+            {t("building.showAll")}
+          </Link>
+        )}
+      </div>
+      <Cards>
+        {list.data.map((property) => (
+          <PropertyCard key={property.id} property={property} inBuilding />
+        ))}
+      </Cards>
+      <Pages
+        meta={list.meta}
+        pathname="/properties/building"
+        query={{ ...query, name, caza, city }}
+      />
+    </>
+  );
+}
+
+function Cards({ children }: { children: React.ReactNode[] }) {
+  return (
+    <ul className="grid gap-4 md:grid-cols-2">
+      {children.map((card, index) => (
+        <li key={index} className="min-w-0">
+          {card}
+        </li>
+      ))}
+    </ul>
   );
 }

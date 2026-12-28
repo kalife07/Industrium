@@ -53,6 +53,7 @@ class PropertyFilters(PageRequest):
     type: PropertyType | None = None
     caza: Caza | None = None
     building: str | None = Field(default=None, max_length=200)
+    city: str | None = Field(default=None, max_length=200)
     q: str | None = Field(default=None, max_length=200)
 
 
@@ -89,4 +90,27 @@ class PropertyOut(Output):
 
 
 class PropertyList(Page[PropertyOut]):
+    pass
+
+
+class BuildingSummary(Output):
+    """Units with the same building name, city and caza."""
+
+    name: str
+    caza: Caza
+    city: str
+    units: int
+    rented: int
+    vacant: int
+    under_renovation: int
+
+
+class PropertyGroup(Output):
+    """A building with several units, or one property by itself. The other field is null."""
+
+    building: BuildingSummary | None = None
+    property: PropertyOut | None = None
+
+
+class PropertyGroupList(Page[PropertyGroup]):
     pass

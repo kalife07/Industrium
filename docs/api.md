@@ -126,7 +126,8 @@ All for landlords.
 
 | Endpoint | Does | Errors |
 |---|---|---|
-| `GET /properties` | Filters: `status`, `type`, `caza`, `building`, `q` (reference, building, city, owner). Newest first | |
+| `GET /properties` | Filters: `status`, `type`, `caza`, `city`, `building`, `q` (reference, building, city, owner). Newest first, or by `reference` when `building` is given | |
+| `GET /property-groups` | The same properties and filters, with the units of a building shown as one entry. Newest first | |
 | `POST /properties` | Creates a property | `REFERENCE_ALREADY_USED` |
 | `GET /properties/:id` | | |
 | `PATCH /properties/:id` | | `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE` |
@@ -143,6 +144,12 @@ All for landlords.
 | `ownerName`, `ownerNameAr`, `ownerPhone` | optional | optional | Empty means the organization is the lessor |
 | `cadastralZone`, `parcelNumber`, `sectionNumber` | optional | optional | From the title deed |
 | `currentLease` | — | — | `id`, `tenantId`, `tenantName`, `endDate`, or `null` |
+
+Each entry of `GET /property-groups` has `building` or `property`; the other is `null`.
+
+- `building` is `name`, `caza`, `city`, `units`, `rented`, `vacant` and `underRenovation`. Its units come from `GET /properties` with the same `building`, `caza` and `city`.
+- Units belong together when building name, caza and city are all the same. A building is still a text field, so a name spelled differently is a separate entry.
+- Only units that match the filters are counted. A building with one matching unit is returned as that `property`.
 
 ## 6. Tenants
 

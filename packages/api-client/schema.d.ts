@@ -180,6 +180,26 @@ export interface paths {
         patch: operations["update_property"];
         trace?: never;
     };
+    "/api/v1/property-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Property Groups
+         * @description The same properties, with the units of a building shown as one entry.
+         */
+        get: operations["list_property_groups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/buildings": {
         parameters: {
             query?: never;
@@ -304,6 +324,25 @@ export interface components {
         Alerts: {
             overdue: components["schemas"]["OverdueList"];
             endingLeases: components["schemas"]["EndingLeaseList"];
+        };
+        /**
+         * BuildingSummary
+         * @description Units with the same building name, city and caza.
+         */
+        BuildingSummary: {
+            /** Name */
+            name: string;
+            caza: components["schemas"]["Caza"];
+            /** City */
+            city: string;
+            /** Units */
+            units: number;
+            /** Rented */
+            rented: number;
+            /** Vacant */
+            vacant: number;
+            /** Underrenovation */
+            underRenovation: number;
         };
         /**
          * Caza
@@ -700,6 +739,20 @@ export interface components {
              * @default false
              */
             hasStorage: boolean;
+        };
+        /**
+         * PropertyGroup
+         * @description A building with several units, or one property by itself. The other field is null.
+         */
+        PropertyGroup: {
+            building?: components["schemas"]["BuildingSummary"] | null;
+            property?: components["schemas"]["PropertyOut"] | null;
+        };
+        /** PropertyGroupList */
+        PropertyGroupList: {
+            /** Data */
+            data: components["schemas"]["PropertyGroup"][];
+            meta: components["schemas"]["PageMeta"];
         };
         /** PropertyList */
         PropertyList: {
@@ -1213,6 +1266,7 @@ export interface operations {
                 type?: components["schemas"]["PropertyType"] | null;
                 caza?: components["schemas"]["Caza"] | null;
                 building?: string | null;
+                city?: string | null;
                 q?: string | null;
             };
             header?: never;
@@ -1356,6 +1410,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PropertyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_property_groups: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: components["schemas"]["PropertyStatus"] | null;
+                type?: components["schemas"]["PropertyType"] | null;
+                caza?: components["schemas"]["Caza"] | null;
+                building?: string | null;
+                city?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropertyGroupList"];
                 };
             };
             /** @description Validation Error */

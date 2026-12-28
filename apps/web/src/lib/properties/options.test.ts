@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readFilters } from "./options";
+import { buildingLink, readBuilding, readFilters } from "./options";
 
 describe("readFilters", () => {
   it("reads valid filters", () => {
@@ -18,4 +18,21 @@ describe("readFilters", () => {
   ])("leaves out %j", (query) => {
     expect(readFilters(query)).toEqual({ page: 1 });
   });
+});
+
+describe("buildings", () => {
+  const cedar = { name: "Cedar & Sons", caza: "METN", city: "Dbayeh" } as const;
+
+  it("are found again from their link, with the filters", () => {
+    const { query } = buildingLink(cedar, { status: "VACANT", page: 2 });
+    expect(readBuilding(query)).toEqual(cedar);
+    expect(readFilters(query)).toEqual({ status: "VACANT", caza: "METN", page: 1 });
+  });
+
+  it.each([{}, { ...cedar, name: "" }, { ...cedar, caza: "PARIS" }, { ...cedar, city: ["a"] }])(
+    "are not guessed from %j",
+    (query) => {
+      expect(readBuilding(query)).toBeNull();
+    },
+  );
 });

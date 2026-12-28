@@ -62,8 +62,10 @@ export type PropertyFilters = {
   page: number;
 };
 
+type Query = Record<string, string | string[] | undefined>;
+
 /** From the address bar, so anything can be in there. What isn't valid is left out. */
-export function readFilters(query: Record<string, string | string[] | undefined>): PropertyFilters {
+export function readFilters(query: Query): PropertyFilters {
   const page = Number(query.page);
   const words = typeof query.q === "string" ? query.q.trim().slice(0, 200) : "";
   return {
@@ -73,4 +75,28 @@ export function readFilters(query: Record<string, string | string[] | undefined>
     caza: oneOf(CAZAS, query.caza),
     page: Number.isInteger(page) && page >= 1 && page <= 100_000 ? page : 1,
   };
+}
+
+/** The filters in use, without the page number. */
+export function chosen(filters: PropertyFilters): Record<string, string> {
+  const { q, status, type, caza } = filters;
+  return Object.fromEntries(
+    Object.entries({ q, status, type, caza }).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
+  );
+}
+
+export type Building = { name: string; caza: Caza; city: string };
+
+export function readBuilding(query: Query): Building | null {
+  const { name, city } = query;
+  const caza = oneOf(CAZAS, query.caza);
+  if (typeof name !== "string" || typeof city !== "string" || !name || !city || !caza) return null;
+  return { name: name.slice(0, 200), caza, city: city.slice(0, 200) };
+}
+
+export function buildingLink({ name, caza, city }: Building, filters?: PropertyFilters) {
+  const query = { ...(filters && chosen(filters)), name, caza, city };
+  return { pathname: "/properties/building", query };
 }

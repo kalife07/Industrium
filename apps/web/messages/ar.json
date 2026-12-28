@@ -284,6 +284,16 @@
       "open": "حذف هذا العقار",
       "text": "الحذف نهائي. وهو ممكن فقط إذا لم يرتبط بالعقار أي عقد أو مصروف أو طلب صيانة أو مستند.",
       "confirm": "نعم، احذف"
+    },
+    "building": {
+      "units": "{count, plural, zero {# وحدة} one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}}",
+      "matching": "{count, plural, zero {# وحدة مطابقة} one {وحدة واحدة مطابقة} two {وحدتان مطابقتان} few {# وحدات مطابقة} many {# وحدة مطابقة} other {# وحدة مطابقة}}",
+      "rented": "{count} مؤجّرة",
+      "vacant": "{count} شاغرة",
+      "underRenovation": "{count} قيد الترميم",
+      "addUnit": "إضافة وحدة",
+      "allUnits": "كل وحدات <n>{name}</n>",
+      "showAll": "عرض كل الوحدات"
     }
   },
   "documents": {

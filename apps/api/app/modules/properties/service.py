@@ -1,10 +1,11 @@
+from collections.abc import Sequence
 from datetime import date
 from http import HTTPStatus
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from fastapi import Request
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, String, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -14,12 +15,15 @@ from app.core.auth import LandlordAccount
 from app.core.errors import ApiError, not_found
 from app.core.pagination import fetch_page
 from app.models import Lease, Property, Tenant
-from app.models.enums import LeaseStatus
+from app.models.enums import LeaseStatus, PropertyStatus
 from app.modules.documents.service import drop_unfinished
 from app.modules.properties.schemas import (
+    BuildingSummary,
     CurrentLease,
     PropertyCreate,
     PropertyFilters,
+    PropertyGroup,
+    PropertyGroupList,
     PropertyList,
     PropertyOut,
     PropertyUpdate,
@@ -31,12 +35,76 @@ MOST_BUILDINGS = 200
 async def find(
     session: AsyncSession, organization_id: UUID, filters: PropertyFilters, today: date
 ) -> PropertyList:
-    query = _with_lease(organization_id, today)
+    query = _filtered(_with_lease(organization_id, today), filters)
+    # Inside a building, by code: A2 comes before A10.
+    by_code = (func.length(Property.reference), Property.reference) if filters.building else ()
+    query = query.order_by(*by_code, Property.created_at.desc(), Property.id)
+    rows, meta = await fetch_page(session, query, filters)
+    return PropertyList(data=[_output(*row) for row in rows], meta=meta)
+
+
+async def find_groups(
+    session: AsyncSession, organization_id: UUID, filters: PropertyFilters, today: date
+) -> PropertyGroupList:
+    """Only units that match the filters count, so a building with one match shows as that unit."""
+    units = select(Property).where(Property.organization_id == organization_id)
+    unit = aliased(Property, _filtered(units, filters).subquery())
+    alone = sa.case((unit.building.is_(None), unit.id))  # no building: a group of its own
+
+    def having(status: PropertyStatus) -> sa.ColumnElement[int]:
+        return func.count().filter(unit.status == status)
+
+    first_id = func.min(sa.cast(unit.id, String))
+    query = (
+        select(
+            unit.building,
+            unit.caza,
+            unit.city,
+            func.count(),
+            having(PropertyStatus.RENTED),
+            having(PropertyStatus.VACANT),
+            having(PropertyStatus.UNDER_RENOVATION),
+            first_id,
+        )
+        .group_by(unit.building, unit.caza, unit.city, alone)
+        .order_by(func.max(unit.created_at).desc(), first_id)
+    )
+    rows, meta = await fetch_page(session, query, filters)
+    single = await _by_id(
+        session, organization_id, [UUID(row[-1]) for row in rows if row[3] == 1], today
+    )
+    groups = []
+    for name, caza, city, count, rented, vacant, renovated, id in rows:
+        if count == 1:
+            groups.append(PropertyGroup(property=single[UUID(id)]))
+            continue
+        summary = BuildingSummary(
+            name=name,
+            caza=caza,
+            city=city,
+            units=count,
+            rented=rented,
+            vacant=vacant,
+            under_renovation=renovated,
+        )
+        groups.append(PropertyGroup(building=summary))
+    return PropertyGroupList(data=groups, meta=meta)
+
+
+async def _by_id(
+    session: AsyncSession, organization_id: UUID, ids: Sequence[UUID], today: date
+) -> dict[UUID, PropertyOut]:
+    rows = await session.execute(_with_lease(organization_id, today).where(Property.id.in_(ids)))
+    return {row[0].id: _output(*row) for row in rows}
+
+
+def _filtered[*Ts](query: Select[*Ts], filters: PropertyFilters) -> Select[*Ts]:
     for column, value in (
         (Property.status, filters.status),
         (Property.type, filters.type),
         (Property.caza, filters.caza),
         (Property.building, filters.building),
+        (Property.city, filters.city),
     ):
         if value:
             query = query.where(column == value)
@@ -49,10 +117,7 @@ async def find(
             Property.owner_name_ar,
         )
         query = query.where(or_(*(column.icontains(words, autoescape=True) for column in searched)))
-    rows, meta = await fetch_page(
-        session, query.order_by(Property.created_at.desc(), Property.id), filters
-    )
-    return PropertyList(data=[_output(*row) for row in rows], meta=meta)
+    return query
 
 
 async def get(

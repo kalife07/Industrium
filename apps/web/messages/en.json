@@ -284,6 +284,16 @@
       "open": "Delete this property",
       "text": "This can't be undone. It is only possible if no lease, expense, maintenance ticket or document is linked to the property.",
       "confirm": "Yes, delete"
+    },
+    "building": {
+      "units": "{count, plural, one {# unit} other {# units}}",
+      "matching": "{count, plural, one {# unit matches} other {# units match}} the search",
+      "rented": "{count} rented",
+      "vacant": "{count} vacant",
+      "underRenovation": "{count} under renovation",
+      "addUnit": "Add a unit",
+      "allUnits": "All units in <n>{name}</n>",
+      "showAll": "Show all units"
     }
   },
   "documents": {

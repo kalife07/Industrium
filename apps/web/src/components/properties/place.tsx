@@ -22,17 +22,24 @@ export function PropertyName({ property }: { property: Property }) {
   return <Parts parts={[property.reference, t(property.type)]} />;
 }
 
-export function PropertyPlace({ property }: { property: Property }) {
+/** `inBuilding`: under the building's own heading, which already gives its name, city and caza. */
+export function PropertyPlace({
+  property,
+  inBuilding = false,
+}: {
+  property: Property;
+  inBuilding?: boolean;
+}) {
   const t = useTranslations("properties");
   const caza = useTranslations("caza")(property.caza);
   return (
     <Parts
       parts={[
-        property.building,
+        !inBuilding && property.building,
         property.floor && t("floorNumber", { floor: property.floor }),
         property.neighborhood,
-        property.city,
-        caza !== property.city && caza,
+        !inBuilding && property.city,
+        !inBuilding && caza !== property.city && caza,
       ]}
     />
   );

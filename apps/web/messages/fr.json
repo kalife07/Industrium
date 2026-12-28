@@ -284,6 +284,16 @@
       "open": "Supprimer ce bien",
       "text": "La suppression est définitive. Elle n’est possible que si aucun bail, dépense, demande d’entretien ou document n’est lié à ce bien.",
       "confirm": "Oui, supprimer"
+    },
+    "building": {
+      "units": "{count, plural, one {# lot} other {# lots}}",
+      "matching": "{count, plural, one {# lot correspond} other {# lots correspondent}} à la recherche",
+      "rented": "{count, plural, one {# loué} other {# loués}}",
+      "vacant": "{count, plural, one {# vacant} other {# vacants}}",
+      "underRenovation": "{count} en rénovation",
+      "addUnit": "Ajouter un lot",
+      "allUnits": "Tous les lots de <n>{name}</n>",
+      "showAll": "Afficher tous les lots"
     }
   },
   "documents": {

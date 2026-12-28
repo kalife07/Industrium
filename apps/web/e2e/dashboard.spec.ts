@@ -14,7 +14,7 @@ test("shows the demo figures", async ({ page, language, text }) => {
   const owed = tile(text.dashboard.outstanding);
   await expect(owed).toContainText("$1,300.00");
   await expect(owed).toContainText("45,000,000");
-  await expect(tile(text.dashboard.occupancy)).toContainText(/86\p{Cf}*%/u);
+  await expect(tile(text.dashboard.occupancy)).toContainText(/80\p{Cf}*%/u);
 
   await expect(page.getByText("Maya Khoury").first()).toBeVisible();
   await expect(page.getByText("Karim Haddad")).toBeVisible();

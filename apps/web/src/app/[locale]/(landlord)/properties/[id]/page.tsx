@@ -14,6 +14,7 @@ import { apiGet, orNotFound } from "@/lib/api";
 import { requireAccount } from "@/lib/auth/account";
 import { formatArea, formatDate } from "@/lib/format";
 import { deleteProperty } from "@/lib/properties/actions";
+import { buildingLink } from "@/lib/properties/options";
 
 export default async function PropertyPage({ params }: PageProps<"/[locale]/properties/[id]">) {
   await requireAccount("landlord");
@@ -25,9 +26,19 @@ export default async function PropertyPage({ params }: PageProps<"/[locale]/prop
   const { currentLease: lease } = property;
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/properties" className={`${linkStyle} self-start`}>
-        {t("back")}
-      </Link>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <Link href="/properties" className={linkStyle}>
+          {t("back")}
+        </Link>
+        {property.building && (
+          <Link href={buildingLink({ ...property, name: property.building })} className={linkStyle}>
+            {t.rich("building.allUnits", {
+              name: property.building,
+              n: (chunks) => <bdi>{chunks}</bdi>,
+            })}
+          </Link>
+        )}
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <h1 className="text-2xl font-semibold wrap-anywhere">

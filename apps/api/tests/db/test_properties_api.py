@@ -256,6 +256,62 @@ def test_building_names(landlord: LandlordMaker) -> None:
     assert person.get("/buildings", q="HAM").json() == ["Hamra 12"]
 
 
+def groups(person: Person, **filters: str) -> list[str]:
+    """ "Cedar 3" for a building with three units, "A1" for a property by itself."""
+    return [
+        f"{group['building']['name']} {group['building']['units']}"
+        if group["building"]
+        else group["property"]["reference"]
+        for group in person.get("/property-groups", **filters).json()["data"]
+    ]
+
+
+def test_units_of_a_building_are_grouped(landlord: LandlordMaker, save: Save) -> None:
+    person = landlord()
+    add(person, reference="A10", building="Cedar")
+    add(person, reference="A2", building="Cedar", status="UNDER_RENOVATION")
+    add(person, reference="A1", building="Cedar", type="OFFICE")
+    add(person, reference="H1", building="Hamra 12")
+    add(person, reference="J1", building="Cedar", city="Jounieh", caza="KESERWAN")
+    add(person, reference="V1")
+    add(person, reference="V2")
+    assert groups(person) == ["V2", "V1", "J1", "H1", "Cedar 3"]  # another Cedar in Jounieh
+
+    listed = person.get("/property-groups").json()
+    assert listed["meta"]["total"] == 5
+    assert listed["data"][-1] == {
+        "building": {
+            "name": "Cedar",
+            "caza": "METN",
+            "city": "Dbayeh",
+            "units": 3,
+            "rented": 0,
+            "vacant": 2,
+            "underRenovation": 1,
+        },
+        "property": None,
+    }
+    assert found(person, building="Cedar", city="Dbayeh", caza="METN") == ["A1", "A2", "A10"]
+
+    assert groups(person, status="VACANT") == ["V2", "V1", "J1", "H1", "Cedar 2"]
+    assert groups(person, type="OFFICE") == ["A1"]  # the only match, so the unit itself
+    assert groups(person, q="cedar") == ["J1", "Cedar 3"]
+    pages = [groups(person, page=str(n), pageSize="2") for n in (1, 2, 3)]
+    assert pages == [["V2", "V1"], ["J1", "H1"], ["Cedar 3"]]
+
+
+def test_a_single_property_in_the_groups_shows_its_lease(
+    landlord: LandlordMaker, save: Save
+) -> None:
+    person = landlord()
+    books = Books(person)
+    lease = books.lease("Karim Haddad")
+    save(*books.rows)
+    [group] = person.get("/property-groups").json()["data"]
+    assert group["property"] == person.get(f"/properties/{lease.property_id}").json()
+    assert group["property"]["currentLease"]["tenantName"] == "Karim Haddad"
+
+
 def test_another_organization_reaches_nothing(landlord: LandlordMaker) -> None:
     owner, stranger = landlord(), landlord("Stranger")
     unit = add(owner, reference="A1")
@@ -266,4 +322,5 @@ def test_another_organization_reaches_nothing(landlord: LandlordMaker) -> None:
     assert code(stranger.patch(path, {"status": "VACANT"})) == missing
     assert code(stranger.delete(path)) == missing
     assert stranger.get("/properties").json()["data"] == []
+    assert stranger.get("/property-groups").json()["data"] == []
     assert owner.get(path).json() == unit

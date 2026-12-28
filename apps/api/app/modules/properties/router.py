@@ -12,6 +12,7 @@ from app.modules.properties import service
 from app.modules.properties.schemas import (
     PropertyCreate,
     PropertyFilters,
+    PropertyGroupList,
     PropertyList,
     PropertyOut,
     PropertyUpdate,
@@ -65,6 +66,14 @@ async def delete_property(
     """Only when no lease, expense, ticket or document refers to it."""
     leftovers = await service.delete(session, request, landlord, property_id)
     afterwards.add_task(storage.remove, leftovers)
+
+
+@router.get("/property-groups")
+async def list_property_groups(
+    filters: Annotated[PropertyFilters, Query()], landlord: Landlord, session: Session, today: Today
+) -> PropertyGroupList:
+    """The same properties, with the units of a building shown as one entry."""
+    return await service.find_groups(session, landlord.organization.id, filters, today)
 
 
 @router.get("/buildings")

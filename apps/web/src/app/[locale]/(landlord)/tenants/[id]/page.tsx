@@ -167,7 +167,7 @@ export default async function TenantPage({ params }: PageProps<"/[locale]/tenant
             <ActionForm
               action={deleteTenant.bind(null, id)}
               submit={t("delete.confirm")}
-              isDangerous
+              tone="danger"
             />
           </div>
         </details>

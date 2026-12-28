@@ -81,6 +81,20 @@ export function possibleActions(
   };
 }
 
+/** The whole payment periods without a rent of their own. A shorter last one has its own amount. */
+export function freePeriods(
+  lease: Pick<Schemas["LeaseOut"], "customRents" | "finalPeriodAmount">,
+  charges: Schemas["PlannedCharge"][],
+) {
+  const whole = lease.finalPeriodAmount ? charges.slice(0, -1) : charges;
+  return whole.filter(
+    ({ periodStart }) =>
+      !lease.customRents.some(
+        ({ startDate, endDate }) => startDate <= periodStart && periodStart <= endDate,
+      ),
+  );
+}
+
 export type LeaseFieldName =
   | "propertyId"
   | "tenantId"

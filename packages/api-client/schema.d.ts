@@ -396,6 +396,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leases/{lease_id}/change-rent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Lease Rent
+         * @description For an active lease, when the tenant agreed. Only periods that haven't started or been
+         *     paid.
+         */
+        post: operations["change_lease_rent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leases/{lease_id}/end": {
         parameters: {
             query?: never;
@@ -699,6 +720,47 @@ export interface components {
              */
             effectiveDate: string;
         };
+        /**
+         * CustomRent
+         * @description Another rent for some whole payment periods: from the first day of one to the last day of
+         *     the same or a later one.
+         */
+        CustomRent: {
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            /**
+             * Amount
+             * @description Per payment period
+             * @example 500.00
+             */
+            amount: string;
+        };
+        /** CustomRentOut */
+        CustomRentOut: {
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
+        };
         /** DocumentList */
         DocumentList: {
             /** Data */
@@ -886,6 +948,8 @@ export interface components {
             paymentFrequency: components["schemas"]["PaymentFrequency"];
             /** Finalperiodamount */
             finalPeriodAmount?: string | null;
+            /** Customrents */
+            customRents?: components["schemas"]["CustomRent"][];
         };
         /** LeaseEnd */
         LeaseEnd: {
@@ -966,11 +1030,29 @@ export interface components {
             tenant: components["schemas"]["TenantRef"];
             /** Renewalleaseid */
             renewalLeaseId: string | null;
+            /** Customrents */
+            customRents: components["schemas"]["CustomRentOut"][];
             /**
-             * Yearlyrent
+             * Rentchanges
+             * @description In the order they were agreed
+             */
+            rentChanges: components["schemas"]["RentChangeOut"][];
+            /**
+             * Currentrentamount
+             * @description Of today's period, or the nearest one
              * @example 500.00
              */
-            yearlyRent: string;
+            currentRentAmount: string;
+            /**
+             * Nextperiodstart
+             * @description The first day a rent change can start on. Null when there is none
+             */
+            nextPeriodStart: string | null;
+            /**
+             * Yearlyrent
+             * @description Null when some periods have another rent
+             */
+            yearlyRent: string | null;
             /** Contractdocumentid */
             contractDocumentId: string | null;
             /** Warnings */
@@ -986,7 +1068,8 @@ export interface components {
         };
         /**
          * LeaseRenew
-         * @description What is left out is copied from the old lease, except a shorter last period's amount.
+         * @description What is left out is copied from the old lease, except amounts for only some of its
+         *     periods.
          */
         LeaseRenew: {
             /**
@@ -1011,6 +1094,8 @@ export interface components {
             paymentFrequency?: components["schemas"]["PaymentFrequency"];
             /** Finalperiodamount */
             finalPeriodAmount?: string | null;
+            /** Customrents */
+            customRents?: components["schemas"]["CustomRent"][];
         };
         /**
          * LeaseStatus
@@ -1067,12 +1152,17 @@ export interface components {
             paymentFrequency?: components["schemas"]["PaymentFrequency"];
             /** Finalperiodamount */
             finalPeriodAmount?: string | null;
+            /**
+             * Customrents
+             * @description Replaces them all
+             */
+            customRents?: components["schemas"]["CustomRent"][];
         };
         /**
          * LeaseWarning
          * @enum {string}
          */
-        LeaseWarning: "ENDS_INSIDE_PROTECTED_PERIOD" | "RENT_CHANGED_INSIDE_PROTECTED_PERIOD" | "REGISTRATION_NEEDED" | "PAST_AGREED_END";
+        LeaseWarning: "ENDS_INSIDE_PROTECTED_PERIOD" | "RENT_CHANGED_INSIDE_PROTECTED_PERIOD" | "RENT_RISES_INSIDE_PROTECTED_PERIOD" | "REGISTRATION_NEEDED" | "PAST_AGREED_END";
         /** LeasedProperty */
         LeasedProperty: {
             /**
@@ -1468,6 +1558,64 @@ export interface components {
             parkingSpaces?: number;
             /** Hasstorage */
             hasStorage?: boolean;
+        };
+        /** RentChange */
+        RentChange: {
+            /**
+             * Startdate
+             * Format: date
+             * @description First day of a payment period that hasn't started
+             */
+            startDate: string;
+            /**
+             * Enddate
+             * @description Last day of a payment period. Until the end when left out
+             */
+            endDate?: string | null;
+            /**
+             * Amount
+             * @description Per payment period
+             * @example 500.00
+             */
+            amount: string;
+            /**
+             * Agreedon
+             * Format: date
+             * @description When the tenant agreed
+             */
+            agreedOn: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** RentChangeOut */
+        RentChangeOut: {
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            /**
+             * Untilend
+             * @description It lasts as long as the lease
+             */
+            untilEnd: boolean;
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
+            /**
+             * Agreedon
+             * Format: date
+             */
+            agreedOn: string;
+            /** Note */
+            note: string | null;
         };
         /** RentChargeList */
         RentChargeList: {
@@ -2748,6 +2896,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_lease_rent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

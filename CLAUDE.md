@@ -114,12 +114,14 @@ pnpm audit:api      # known vulnerabilities in the Python packages; `pnpm audit`
  
 ## Data model
  
-Core tables: `Organization`, `User`, `Property`, `Tenant`, `Lease`, `RentCharge`, `Payment`, `PaymentAllocation`, `Expense`, `ExchangeRate`, `Ticket`, `TicketComment`, `Document`, `AuditLog`.
+Core tables: `Organization`, `User`, `Property`, `Tenant`, `Lease`, `LeaseCustomRent`, `LeaseRentChange`, `RentCharge`, `Payment`, `PaymentAllocation`, `Expense`, `ExchangeRate`, `Ticket`, `TicketComment`, `Document`, `AuditLog`.
  
 - Every business table has `organizationId`, `createdAt` and `updatedAt`. IDs are UUIDs.
 - `Tenant` is a profile, optionally linked to a `User` once the renter accepts a portal invitation. A tenant can exist without a login.
 - `Property`: type (`APARTMENT | CHALET | OFFICE | RETAIL`), caza, city, neighborhood, building, floor, area in m², parking, storage. Status is `VACANT | RENTED | UNDER_RENOVATION`, kept in sync with leases by the service layer.
 - `Lease`: `paymentFrequency` is `ANNUAL | SEMI_ANNUAL | QUARTERLY | MONTHLY`, paid in advance. A property cannot have two active leases with overlapping dates; enforce it in the database.
+- `LeaseCustomRent` gives some whole payment periods of a lease another rent. The landlord enters each amount; never calculate one.
+- `LeaseRentChange` records a rent agreed while the lease is active. It replaces the charges of later, unpaid periods by voiding them and adding new ones.
 - Activating a lease generates its `RentCharge` rows. Overdue status is derived from due date and allocations, never typed in.
 - `PaymentAllocation` links payments to charges, so partial payments and one payment covering several charges both work.
 - `Expense` categories: `BUILDING_MAINTENANCE | GENERATOR | WATER | MUNICIPAL_TAX | REPAIR | OTHER`, with a flag for who bears the cost (landlord or tenant).
@@ -158,6 +160,7 @@ Generated leases:
  
 Confirm with a Lebanese lawyer before launch, and don't guess in code:
 - Does the three-year minimum apply to offices and retail spaces the same way?
+- May a lease fix higher rents for later periods inside the three protected years, if the tenant signs it?
 - When may a tenant leave before three years, and with what notice?
 - Stamp duty and municipal registration: rates, deadlines, and who pays?
 - Can a landlord refuse LBP for a USD-denominated rent, and at what rate must it convert?

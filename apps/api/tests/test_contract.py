@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from app.core.errors import ApiError
-from app.models import Lease, Property, Tenant
+from app.models import Lease, LeaseCustomRent, Property, Tenant
 from app.models.enums import (
     Caza,
     Currency,
@@ -28,7 +28,7 @@ from app.pdf.templates.lease_v1 import Contract, Lessor, render
 MESSAGES = Path(__file__).parents[2] / "web" / "messages"
 
 
-def contract(**changed: object) -> Contract:
+def contract(*custom_rents: LeaseCustomRent, **changed: object) -> Contract:
     terms = {
         "start_date": date(2027, 1, 1),
         "end_date": date(2027, 12, 31),
@@ -58,7 +58,7 @@ def contract(**changed: object) -> Contract:
     )
     lessor = Lessor("Samir Example", "سمير مثال", "+96170000200")
     *_, last = periods(lease.start_date, lease.end_date, lease.payment_frequency)
-    return Contract(lease, unit, tenant, lessor, last)
+    return Contract(lease, unit, tenant, lessor, last, custom_rents)
 
 
 def test_values_are_escaped() -> None:
@@ -105,6 +105,21 @@ def test_english_and_lebanese_pounds() -> None:
     assert "هذا الإيجار موسمي" in page
     assert "the English\n              text prevails" in page
     assert "يُعتمد النص الإنكليزي" in page
+
+
+def test_another_rent_for_some_periods() -> None:
+    summer = LeaseCustomRent(
+        start_date=date(2027, 7, 1), end_date=date(2027, 9, 30), amount=Decimal(1800)
+    )
+    french = render(contract(summer), LanguagePair.AR_FR, Locale.AR)
+    english = render(contract(summer), LanguagePair.AR_EN, Locale.AR)
+    dates = "<bdi>01/07/2027</bdi>", "<bdi>30/09/2027</bdi>"
+    assert "Du {} au {} : <bdi>1\u202f800,00 dollars".format(*dates) in french
+    assert "From {} to {}: <bdi>1,800.00 US dollars".format(*dates) in english
+    for page in (french, english):
+        assert "من {} إلى {}: <bdi class='number'>1,800.00</bdi> دولار".format(*dates) in page
+        assert "يختلف مبلغ كل دفعة" in page
+    assert "يختلف مبلغ كل دفعة" not in render(contract(), LanguagePair.AR_EN, Locale.AR)
 
 
 def test_what_the_contract_leaves_out() -> None:

@@ -4,14 +4,19 @@ Locks are always taken in the same order, so two requests can't wait for each ot
 the one it renews, the property, the tenant.
 """
 
-from collections.abc import Iterable, Mapping
+from collections import defaultdict
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from http import HTTPStatus
+from itertools import pairwise
+from typing import Any
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from fastapi import Request
+from pydantic_core import to_jsonable_python
 from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +27,17 @@ from app.core.auth import LandlordAccount
 from app.core.errors import ApiError, not_found
 from app.core.pagination import PageRequest, fetch_page
 from app.core.storage import Storage
-from app.models import Document, Lease, Payment, PaymentAllocation, Property, RentCharge, Tenant
+from app.models import (
+    Document,
+    Lease,
+    LeaseCustomRent,
+    LeaseRentChange,
+    Payment,
+    PaymentAllocation,
+    Property,
+    RentCharge,
+    Tenant,
+)
 from app.models.enums import Currency, DocumentType, LeaseStatus
 from app.models.views import rent_charge_balances
 from app.modules.documents.schemas import DocumentOut
@@ -37,6 +52,8 @@ from app.modules.leases.schedule import (
 )
 from app.modules.leases.schemas import (
     ContractRequest,
+    CustomRent,
+    CustomRentOut,
     LeaseActivate,
     LeaseCancel,
     LeaseCreate,
@@ -51,6 +68,8 @@ from app.modules.leases.schemas import (
     LeaseWarning,
     PlannedCharge,
     PropertyRef,
+    RentChange,
+    RentChangeOut,
     RentChargeList,
     RentChargeOut,
     ScheduleFilters,
@@ -65,6 +84,19 @@ ZERO = Decimal("0.00")
 RENEWABLE = {LeaseStatus.ACTIVE, LeaseStatus.ENDED}
 OPEN = {LeaseStatus.DRAFT, LeaseStatus.ACTIVE}
 
+Rents = Sequence[LeaseCustomRent | LeaseRentChange]
+"""For a period, the first one that covers it counts. Otherwise the lease's own rent."""
+
+
+@dataclass(frozen=True)
+class LeaseRents:
+    custom: list[LeaseCustomRent] = field(default_factory=list)
+    changes: list[LeaseRentChange] = field(default_factory=list)
+
+    @property
+    def all(self) -> Rents:
+        return [*reversed(self.changes), *self.custom]
+
 
 def _conflict(code: str, message: str, **details: object) -> ApiError:
     return ApiError(HTTPStatus.CONFLICT, code, message, details)
@@ -74,11 +106,23 @@ def _refused(code: str, message: str, **details: object) -> ApiError:
     return ApiError(HTTPStatus.UNPROCESSABLE_ENTITY, code, message, details)
 
 
-def _invalid(field: str, code: str) -> ApiError:
+def _invalid(name: str, code: str, **details: object) -> ApiError:
     """The same shape as when a field fails its own check."""
     return _refused(
-        "VALIDATION_ERROR", "Some fields are invalid.", fields=[{"field": field, "code": code}]
+        "VALIDATION_ERROR",
+        "Some fields are invalid.",
+        fields=[{"field": name, "code": code}],
+        **details,
     )
+
+
+def _check_period_day(name: str, part: str, day: date, allowed: Collection[date]) -> None:
+    """Payment periods are never divided, so say which days would do."""
+    if day not in allowed:
+        before = max((one for one in allowed if one < day), default=None)
+        after = min((one for one in allowed if one > day), default=None)
+        nearest = [one.isoformat() for one in (before, after) if one]
+        raise _invalid(name, "NOT_WHOLE_PERIODS", part=part, nearest=nearest)
 
 
 # ---- reading ----
@@ -99,7 +143,8 @@ async def find(
         query = query.where(Lease.end_date < filters.ends_before)
     query = query.order_by(Lease.start_date.desc(), Lease.created_at.desc(), Lease.id)
     rows, meta = await fetch_page(session, query, filters)
-    return LeaseList(data=[_output(*row, today) for row in rows], meta=meta)
+    rents = await _find_rents(session, organization_id, rows)
+    return LeaseList(data=[_output(*row, rents, today) for row in rows], meta=meta)
 
 
 async def get(
@@ -110,7 +155,39 @@ async def get(
     row = (await session.execute(query, execution_options={"populate_existing": True})).first()
     if row is None:
         raise not_found()
-    return _output(*row, today)
+    return _output(*row, await _find_rents(session, organization_id, [row]), today)
+
+
+async def _rents(session: AsyncSession, lease: Lease) -> LeaseRents:
+    return (await _find_rents(session, lease.organization_id, [[lease]]))[lease.id]
+
+
+async def _find_rents(
+    session: AsyncSession, organization_id: UUID, rows: Iterable[Sequence[Any]]
+) -> Mapping[UUID, LeaseRents]:
+    """Of the leases in these rows and the ones they renew, by lease and in order."""
+    leases = {item.id for row in rows for item in row if isinstance(item, Lease)}
+    found: defaultdict[UUID, LeaseRents] = defaultdict(LeaseRents)
+    for rent in await session.scalars(
+        select(LeaseCustomRent)
+        .where(
+            LeaseCustomRent.organization_id == organization_id,
+            LeaseCustomRent.lease_id.in_(leases),
+        )
+        .order_by(LeaseCustomRent.start_date),
+        execution_options={"populate_existing": True},
+    ):
+        found[rent.lease_id].custom.append(rent)
+    for change in await session.scalars(
+        select(LeaseRentChange)
+        .where(
+            LeaseRentChange.organization_id == organization_id,
+            LeaseRentChange.lease_id.in_(leases),
+        )
+        .order_by(LeaseRentChange.sequence)
+    ):
+        found[change.lease_id].changes.append(change)
+    return found
 
 
 def _with_links(
@@ -152,21 +229,63 @@ def _output(
     previous: Lease | None,
     renewal_id: UUID | None,
     contract_id: UUID | None,
+    rents: Mapping[UUID, LeaseRents],
     today: date,
 ) -> LeaseOut:
+    own = rents[lease.id]
+    whole = _whole_periods(lease, own.all)
+    started = [amount for period, amount in whole if period.start <= today]
+    later = [period.start for period, _ in whole if period.start > today]
     return LeaseOut(
         **LeaseTerms.model_validate(lease).model_dump(),
         property=PropertyRef.model_validate(unit),
         tenant=TenantRef.model_validate(tenant),
         renewal_lease_id=renewal_id,
-        yearly_rent=_yearly_rent(lease),
+        custom_rents=[CustomRentOut.model_validate(rent) for rent in own.custom],
+        rent_changes=[
+            RentChangeOut(
+                start_date=change.start_date,
+                end_date=change.end_date,
+                until_end=change.end_date == whole[-1][0].end,
+                amount=change.amount,
+                agreed_on=change.agreed_on,
+                note=change.note,
+            )
+            for change in own.changes
+        ],
+        current_rent_amount=(started[-1:] or [amount for _, amount in whole[:1]])[0]
+        if whole
+        else lease.rent_amount,
+        next_period_start=later[0] if later and lease.status is LeaseStatus.ACTIVE else None,
+        yearly_rent=None if own.all else lease.rent_amount * _periods_per_year(lease),
         contract_document_id=contract_id,
-        warnings=_warnings(lease, previous, today),
+        warnings=_warnings(lease, previous, rents, today),
     )
 
 
-def _yearly_rent(lease: Lease) -> Decimal:
-    return lease.rent_amount * (12 // MONTHS_PER_PERIOD[lease.payment_frequency])
+def _periods_per_year(lease: Lease) -> int:
+    return 12 // MONTHS_PER_PERIOD[lease.payment_frequency]
+
+
+def _costs_more(lease: Lease, rents: Rents, previous: Lease, previous_rents: Rents) -> bool:
+    """At its highest or on average, whatever the payment frequency."""
+    if lease.currency is not previous.currency:
+        return True
+    new, old = (
+        [amount * _periods_per_year(one) for _, amount in _whole_periods(one, its_rents)]
+        or [one.rent_amount * _periods_per_year(one)]
+        for one, its_rents in ((lease, rents), (previous, previous_rents))
+    )
+    return max(new) > max(old) or sum(new) * len(old) > sum(old) * len(new)
+
+
+def _rises_inside_protection(lease: Lease, rents: Rents) -> bool:
+    if not rents or lease.protected_end_date is None:
+        return False
+    (_, first), *later = _whole_periods(lease, rents)
+    return any(
+        amount > first and period.start <= lease.protected_end_date for period, amount in later
+    )
 
 
 def _starts_inside_protection(lease: Lease, previous: Lease | None) -> bool:
@@ -177,19 +296,22 @@ def _starts_inside_protection(lease: Lease, previous: Lease | None) -> bool:
     )
 
 
-def _warnings(lease: Lease, previous: Lease | None, today: date) -> list[LeaseWarning]:
+def _warnings(
+    lease: Lease, previous: Lease | None, rents: Mapping[UUID, LeaseRents], today: date
+) -> list[LeaseWarning]:
     if lease.status not in OPEN:
         return []
     protected = lease.protected_end_date
-    costs_more = previous is not None and (
-        lease.currency is not previous.currency or _yearly_rent(lease) > _yearly_rent(previous)
-    )
     shown = {
         LeaseWarning.PAST_AGREED_END: lease.status is LeaseStatus.ACTIVE and lease.end_date < today,
         LeaseWarning.ENDS_INSIDE_PROTECTED_PERIOD: protected is not None
         and lease.end_date < protected,
-        LeaseWarning.RENT_CHANGED_INSIDE_PROTECTED_PERIOD: costs_more
-        and _starts_inside_protection(lease, previous),
+        LeaseWarning.RENT_CHANGED_INSIDE_PROTECTED_PERIOD: previous is not None
+        and _starts_inside_protection(lease, previous)
+        and _costs_more(lease, rents[lease.id].all, previous, rents[previous.id].all),
+        LeaseWarning.RENT_RISES_INSIDE_PROTECTED_PERIOD: _rises_inside_protection(
+            lease, rents[lease.id].all
+        ),
         LeaseWarning.REGISTRATION_NEEDED: lease.end_date > protected_end_date(lease.start_date),
     }
     return [warning for warning, applies in shown.items() if applies]
@@ -198,14 +320,29 @@ def _warnings(lease: Lease, previous: Lease | None, today: date) -> list[LeaseWa
 async def rent_charges(
     session: AsyncSession, organization_id: UUID, lease_id: UUID, page: PageRequest, today: date
 ) -> RentChargeList:
+    """A charge that a rent change replaced is left out. The change itself is on the lease."""
     await _find(session, organization_id, lease_id)
-    balance = rent_charge_balances.c
+    balance, newer = rent_charge_balances.c, aliased(RentCharge)
+    replaced = (
+        select(newer.id)
+        .where(
+            newer.lease_id == RentCharge.lease_id,
+            newer.period_start == RentCharge.period_start,
+            newer.sequence > RentCharge.sequence,
+        )
+        .correlate(RentCharge)
+        .exists()
+    )
     rows, meta = await fetch_page(
         session,
         select(RentCharge, balance.paid_amount, balance.outstanding_amount, balance.payment_status)
         .outerjoin(rent_charge_balances, balance.rent_charge_id == RentCharge.id)
-        .where(RentCharge.organization_id == organization_id, RentCharge.lease_id == lease_id)
-        .order_by(RentCharge.sequence),
+        .where(
+            RentCharge.organization_id == organization_id,
+            RentCharge.lease_id == lease_id,
+            ~replaced,
+        )
+        .order_by(RentCharge.period_start),
         page,
     )
     data = [
@@ -240,9 +377,10 @@ async def create(
     data: LeaseCreate,
     today: date,
 ) -> LeaseOut:
-    lease = Lease(id=uuid4(), organization_id=landlord.organization.id, **data.model_dump())
+    values = data.model_dump(exclude={"custom_rents"})
+    lease = Lease(id=uuid4(), organization_id=landlord.organization.id, **values)
     await _check_links(session, lease)
-    return await _save_new(session, request, landlord, lease, None, today)
+    return await _save_new(session, request, landlord, lease, data.custom_rents, None, today)
 
 
 async def renew(
@@ -269,10 +407,10 @@ async def renew(
         tenant_id=previous.tenant_id,
         previous_lease_id=previous.id,
         is_seasonal=previous.is_seasonal,
-        **(copied | data.model_dump(exclude_unset=True)),
+        **(copied | data.model_dump(exclude_unset=True, exclude={"custom_rents"})),
     )
     await _check_links(session, lease)
-    return await _save_new(session, request, landlord, lease, previous, today)
+    return await _save_new(session, request, landlord, lease, data.custom_rents, previous, today)
 
 
 async def _save_new(
@@ -280,11 +418,15 @@ async def _save_new(
     request: Request,
     landlord: LandlordAccount,
     lease: Lease,
+    custom_rents: list[CustomRent],
     previous: Lease | None,
     today: date,
 ) -> LeaseOut:
-    _check_terms(lease, previous)
+    rents = _new_rents(lease, custom_rents)
+    _check_terms(lease, rents, previous)
     session.add(lease)
+    await session.flush()
+    session.add_all(rents)
     await session.flush()
     renews = {"previous_lease_id": str(previous.id)} if previous else None
     await _record(session, request, landlord, "LEASE_CREATED", lease.id, renews)
@@ -301,19 +443,53 @@ async def update(
 ) -> LeaseOut:
     lease = await _draft(session, landlord.organization.id, lease_id)
     previous = await _previous(session, lease)
-    changes = audit.apply_changes(lease, data)
+    before = (await _rents(session, lease)).custom
+    changes = audit.apply_changes(lease, data, skip={"custom_rents"})
+    rents = before
+    if "custom_rents" in data.model_fields_set:
+        rents = _new_rents(lease, data.custom_rents)
+        shown = {"from": _shown(before), "to": _shown(rents)}
+        if shown["from"] != shown["to"]:
+            changes["custom_rents"] = to_jsonable_python(shown)
+    elif before and changes.keys() & {"currency", "payment_frequency"}:
+        raise _invalid("customRents", "ENTER_AGAIN")  # the same numbers would mean something else
     if previous:
-        for field, name in (("property_id", "propertyId"), ("tenant_id", "tenantId")):
-            if field in changes:
+        for column, name in (("property_id", "propertyId"), ("tenant_id", "tenantId")):
+            if column in changes:
                 raise _invalid(name, "SET_BY_RENEWAL")
     if changes:
         await _check_links(session, lease)
-        _check_terms(lease, previous)
+        _check_terms(lease, rents, previous)
         if changes.keys() - {"signed_on"}:  # the contract leaves that date blank
             lease.template_version = lease.language_pair = lease.prevailing_language = None
         await session.flush()
+        if "custom_rents" in changes:
+            await session.execute(
+                sa.delete(LeaseCustomRent).where(
+                    LeaseCustomRent.organization_id == lease.organization_id,
+                    LeaseCustomRent.lease_id == lease.id,
+                )
+            )
+            session.add_all(rents)
+            await session.flush()
         await _record(session, request, landlord, "LEASE_UPDATED", lease.id, changes)
     return await get(session, lease.organization_id, lease.id, today)
+
+
+def _new_rents(lease: Lease, custom_rents: list[CustomRent]) -> list[LeaseCustomRent]:
+    return [
+        LeaseCustomRent(
+            id=uuid4(),
+            organization_id=lease.organization_id,
+            lease_id=lease.id,
+            **rent.model_dump(),
+        )
+        for rent in sorted(custom_rents, key=lambda rent: rent.start_date)
+    ]
+
+
+def _shown(rents: Rents) -> list[dict[str, object]]:
+    return [CustomRentOut.model_validate(rent).model_dump() for rent in rents]
 
 
 async def _check_links(session: AsyncSession, lease: Lease) -> None:
@@ -343,7 +519,7 @@ async def _check_tenant(session: AsyncSession, lease: Lease) -> None:
         raise _conflict("TENANT_ARCHIVED", "Restore this tenant first.")
 
 
-def _check_terms(lease: Lease, previous: Lease | None) -> None:
+def _check_terms(lease: Lease, rents: Rents, previous: Lease | None) -> None:
     """Checks the dates and amounts together, and sets the protected end date."""
     _refuse_old_rent(lease.start_date, lease.signed_on)
     if lease.end_date < lease.start_date:
@@ -351,10 +527,12 @@ def _check_terms(lease: Lease, previous: Lease | None) -> None:
     if previous and lease.start_date <= previous.end_date:
         raise _invalid("startDate", "BEFORE_PREVIOUS_END")
     if lease.currency is Currency.LBP:
-        amounts = {"rentAmount": lease.rent_amount, "finalPeriodAmount": lease.final_period_amount}
-        for field, amount in amounts.items():
-            if amount is not None and amount % 1:
-                raise _invalid(field, "LBP_WITH_DECIMALS")
+        amounts = [("rentAmount", lease.rent_amount)]
+        amounts += [("finalPeriodAmount", lease.final_period_amount or ZERO)]
+        amounts += [("customRents", rent.amount) for rent in rents]
+        for name, amount in amounts:
+            if amount % 1:
+                raise _invalid(name, "LBP_WITH_DECIMALS")
     last = _last_period(lease)
     if last.is_complete and lease.final_period_amount is not None:
         raise _refused("FINAL_PERIOD_AMOUNT_NOT_ALLOWED", "The dates fit whole payment periods.")
@@ -365,12 +543,27 @@ def _check_terms(lease: Lease, previous: Lease | None) -> None:
             periodStart=last.start.isoformat(),
             periodEnd=last.end.isoformat(),
         )
+    _check_custom_rents(lease, rents)
     if lease.is_seasonal:
         lease.protected_end_date = None
     elif previous and _starts_inside_protection(lease, previous):
         lease.protected_end_date = previous.protected_end_date
     else:
         lease.protected_end_date = protected_end_date(lease.start_date)
+
+
+def _check_custom_rents(lease: Lease, rents: Rents) -> None:
+    """Only whole payment periods, so nothing is ever divided. A shorter last one has its own
+    amount already."""
+    whole = [period for period, _ in _whole_periods(lease, ())]
+    starts, ends = {period.start for period in whole}, {period.end for period in whole}
+    for rent in rents:
+        _check_period_day("customRents", "startDate", rent.start_date, starts)
+        _check_period_day("customRents", "endDate", rent.end_date, ends)
+        if rent.end_date < rent.start_date:
+            raise _invalid("customRents", "BEFORE_START")
+    if any(later.start_date <= earlier.end_date for earlier, later in pairwise(rents)):
+        raise _invalid("customRents", "OVERLAP")
 
 
 def _refuse_old_rent(*days: date | None) -> None:
@@ -381,26 +574,43 @@ def _refuse_old_rent(*days: date | None) -> None:
         )
 
 
+def _periods(lease: Lease) -> Iterator[Period]:
+    return periods(lease.start_date, lease.end_date, lease.payment_frequency)
+
+
 def _last_period(lease: Lease) -> Period:
-    *_, last = periods(lease.start_date, lease.end_date, lease.payment_frequency)
+    *_, last = _periods(lease)
     return last
 
 
 # ---- rent schedule ----
 
 
-def _planned_charges(lease: Lease, charges_from: date | None) -> list[PlannedCharge]:
+def _amount(lease: Lease, rents: Rents, period: Period) -> Decimal:
+    if not period.is_complete and lease.final_period_amount is not None:
+        return lease.final_period_amount
+    for rent in rents:
+        if rent.start_date <= period.start <= rent.end_date:
+            return rent.amount
+    return lease.rent_amount
+
+
+def _whole_periods(lease: Lease, rents: Rents) -> list[tuple[Period, Decimal]]:
+    return [
+        (period, _amount(lease, rents, period)) for period in _periods(lease) if period.is_complete
+    ]
+
+
+def _planned_charges(lease: Lease, rents: Rents, charges_from: date | None) -> list[PlannedCharge]:
     return [
         PlannedCharge(
             sequence=period.sequence,
             period_start=period.start,
             period_end=period.end,
             due_date=period.start,
-            amount=lease.rent_amount
-            if period.is_complete or lease.final_period_amount is None
-            else lease.final_period_amount,
+            amount=_amount(lease, rents, period),
         )
-        for period in periods(lease.start_date, lease.end_date, lease.payment_frequency)
+        for period in _periods(lease)
         if charges_from is None or period.start >= charges_from
     ]
 
@@ -410,7 +620,8 @@ async def preview_schedule(
 ) -> SchedulePreview:
     lease = await _find(session, organization_id, lease_id)
     _refuse_unless_draft(lease)
-    charges = _planned_charges(lease, filters.charges_from)
+    rents = await _rents(session, lease)
+    charges = _planned_charges(lease, rents.custom, filters.charges_from)
     total = sum((charge.amount for charge in charges), ZERO)
     return SchedulePreview(currency=lease.currency, total=total, charges=charges)
 
@@ -450,7 +661,8 @@ async def activate(
                 "LEASE_DATES_OVERLAP", "Another lease on this property covers some of these dates."
             ) from error
         raise
-    charges = _planned_charges(lease, data.charges_from)
+    rents = await _rents(session, lease)
+    charges = _planned_charges(lease, rents.custom, data.charges_from)
     session.add_all(
         RentCharge(
             organization_id=lease.organization_id,
@@ -493,6 +705,112 @@ async def _refuse_if_occupied(session: AsyncSession, lease: Lease, today: date) 
             "An earlier lease is past its end but was never ended.",
             leaseId=str(other),
         )
+
+
+async def change_rent(
+    session: AsyncSession,
+    request: Request,
+    landlord: LandlordAccount,
+    lease_id: UUID,
+    data: RentChange,
+    today: date,
+) -> LeaseOut:
+    """Voids the charges it replaces and adds new ones, so what was owed before stays on record."""
+    lease = await _active(session, landlord.organization.id, lease_id)
+    whole = [period for period in _periods(lease) if period.is_complete]
+    later = [period for period in whole if period.start > today]
+    started = {period.start for period in whole if period.start <= today}
+    if not later or data.start_date in started:
+        raise _invalid("startDate", "ALREADY_STARTED")
+    last_day = data.end_date or later[-1].end
+    _check_period_day("startDate", "startDate", data.start_date, {one.start for one in later})
+    _check_period_day("endDate", "endDate", last_day, {one.end for one in later})
+    if last_day < data.start_date:
+        raise _invalid("endDate", "BEFORE_START")
+    if lease.currency is Currency.LBP and data.amount % 1:
+        raise _invalid("amount", "LBP_WITH_DECIMALS")
+    if data.agreed_on > today:
+        raise _invalid("agreedOn", "IN_FUTURE")
+    if lease.signed_on and data.agreed_on < lease.signed_on:
+        raise _invalid("agreedOn", "BEFORE_SIGNATURE")
+
+    replaced = await _unpaid_charges(
+        session, lease, [one for one in later if data.start_date <= one.start <= last_day]
+    )
+    replaced = [charge for charge in replaced if charge.amount != data.amount]
+    if not replaced:
+        raise _invalid("amount", "UNCHANGED")
+    before = (await _rents(session, lease)).changes
+    highest = select(sa.func.max(RentCharge.sequence)).where(RentCharge.lease_id == lease.id)
+    sequence: int = await session.scalar(highest) or 0
+    for charge in replaced:
+        charge.voided_at, charge.void_reason = datetime.now(UTC), "Rent changed"
+    await session.flush()  # first, because a period can have only one charge at a time
+    session.add_all(
+        RentCharge(
+            organization_id=lease.organization_id,
+            lease_id=lease.id,
+            sequence=sequence + number,
+            period_start=charge.period_start,
+            period_end=charge.period_end,
+            due_date=charge.due_date,
+            amount=data.amount,
+            currency=charge.currency,
+        )
+        for number, charge in enumerate(replaced, start=1)
+    )
+    change = LeaseRentChange(
+        organization_id=lease.organization_id,
+        lease_id=lease.id,
+        sequence=len(before) + 1,
+        start_date=data.start_date,
+        end_date=last_day,
+        amount=data.amount,
+        agreed_on=data.agreed_on,
+        note=data.note,
+    )
+    session.add(change)
+    await session.flush()
+    details = data.model_dump(mode="json") | {"end_date": last_day.isoformat()}
+    details["charges"] = len(replaced)
+    await _record(session, request, landlord, "LEASE_RENT_CHANGED", lease.id, details)
+    return await get(session, lease.organization_id, lease.id, today)
+
+
+async def _unpaid_charges(
+    session: AsyncSession, lease: Lease, wanted: list[Period]
+) -> list[RentCharge]:
+    """Locked, so a payment can't arrive meanwhile. All periods must still be owed in full."""
+    rows = await session.scalars(
+        select(RentCharge)
+        .where(
+            RentCharge.organization_id == lease.organization_id,
+            RentCharge.lease_id == lease.id,
+            RentCharge.voided_at.is_(None),
+            RentCharge.period_start.in_([period.start for period in wanted]),
+        )
+        .order_by(RentCharge.period_start)
+        .with_for_update()
+    )
+    charges = {charge.period_start: charge for charge in rows}
+    balance = rent_charge_balances.c
+    paid = set(
+        await session.scalars(
+            select(balance.rent_charge_id).where(
+                balance.rent_charge_id.in_([charge.id for charge in charges.values()]),
+                balance.paid_amount > 0,
+            )
+        )
+    )
+    for period in wanted:
+        charge = charges.get(period.start)
+        if charge is None or charge.id in paid:
+            raise _conflict(
+                "RENT_ALREADY_PAID",
+                "This period is paid, in part or in full, or was settled outside the app.",
+                periodStart=period.start.isoformat(),
+            )
+    return list(charges.values())
 
 
 async def end(
@@ -627,8 +945,14 @@ async def make_contract(
     )
     if unit is None or tenant is None:  # the database doesn't allow this
         raise RuntimeError("A lease without a property or tenant")
+    rents = await _rents(session, lease)
     contract = lease_v1.Contract(
-        lease, unit, tenant, _lessor(unit, landlord), last_period=_last_period(lease)
+        lease,
+        unit,
+        tenant,
+        _lessor(unit, landlord),
+        last_period=_last_period(lease),
+        custom_rents=rents.custom,
     )
     page = lease_v1.render(contract, data.language_pair, data.prevailing_language)
     document = await save_generated(

@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { redirect } from "@/i18n/navigation";
 
-import { ApiError, apiPatch, apiPost, type Schemas } from "../api";
+import { ApiError, apiGet, apiPatch, apiPost, type Schemas } from "../api";
 import { isDate } from "../dates";
 import { toAmountText } from "../digits";
 import { type FormState, read } from "../form";
@@ -114,6 +114,90 @@ export async function renewLease(id: string, _: FormState, form: FormData): Prom
   return redirect({ href: `/leases/${draft.id}`, locale: await getLocale() });
 }
 
+/** The API replaces the whole list, so the ones already there are sent again. */
+async function changeCustomRents(
+  id: string,
+  change: (rents: Schemas["CustomRentOut"][]) => Schemas["CustomRentOut"][],
+) {
+  const path = { lease_id: id };
+  const { customRents } = await apiGet("/api/v1/leases/{lease_id}", { values: path });
+  await apiPatch("/api/v1/leases/{lease_id}", path, { customRents: change(customRents) });
+}
+
+export async function addCustomRent(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const t = await getTranslations("form");
+  const problems = await getTranslations("leases.problems");
+  const [startDate, endDate] = [read(form, "rentFrom"), read(form, "rentUntil")];
+  const values = {
+    rentFrom: startDate,
+    rentUntil: endDate,
+    customAmount: read(form, "customAmount"),
+  };
+  const amount = toAmountText(values.customAmount);
+  const fields: Record<string, string> = {};
+  if (!isDate(startDate)) fields.rentFrom = t(startDate ? "dateInvalid" : "required");
+  if (!isDate(endDate)) fields.rentUntil = t(endDate ? "dateInvalid" : "required");
+  else if (endDate < startDate) fields.rentUntil = problems("rentUntilBeforeFrom");
+  if (!amount) fields.customAmount = t(values.customAmount.trim() ? "numberInvalid" : "required");
+  if (!amount || Object.keys(fields).length) return { fields, values };
+  try {
+    await changeCustomRents(id, (rents) => [...rents, { startDate, endDate, amount }]);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const code = error.fields.find(({ field }) => field === "customRents")?.code;
+    if (code === "NOT_WHOLE_PERIODS") {
+      const isStart = error.detail("part") === "startDate";
+      const message = problems(isStart ? "notPeriodStart" : "notPeriodEnd", {
+        dates: await nearestDays(error),
+      });
+      return { fields: { [isStart ? "rentFrom" : "rentUntil"]: message }, values };
+    }
+    if (code === "OVERLAP") return { fields: { rentUntil: problems("rentsOverlap") }, values };
+    if (code === "LBP_WITH_DECIMALS") {
+      return { fields: { customAmount: problems("lbpDecimals") }, values };
+    }
+    return { ...(await explain(error)), values };
+  }
+  refresh();
+  return {};
+}
+
+/** "01/07/2026 or 01/08/2026", from the API's answer to a day that fits no payment period. */
+async function nearestDays(error: ApiError): Promise<string> {
+  const days = error.list("nearest").map((day) => `\u2068${formatDate(day)}\u2069`);
+  return new Intl.ListFormat(await getLocale(), { type: "disjunction" }).format(days);
+}
+
+/** For an active lease, once the tenant has agreed. */
+export async function changeRent(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const t = await getTranslations("form");
+  const names = ["startDate", "endDate", "amount", "agreedOn", "note"] as const;
+  const values = Object.fromEntries(names.map((name) => [name, read(form, name).trim()])) as Record<
+    (typeof names)[number],
+    string
+  >;
+  const fields: Record<string, string> = {};
+  for (const name of ["startDate", "endDate", "agreedOn"] as const) {
+    if (values[name] ? !isDate(values[name]) : name !== "endDate") {
+      fields[name] = t(values[name] ? "dateInvalid" : "required");
+    }
+  }
+  const amount = toAmountText(values.amount);
+  if (!amount) fields.amount = t(values.amount ? "numberInvalid" : "required");
+  if (!amount || Object.keys(fields).length) return { fields, values };
+  const { startDate, endDate, agreedOn, note } = values;
+  const body = { startDate, endDate: endDate || null, amount, agreedOn, note: note || null };
+  return act(values, () =>
+    apiPost("/api/v1/leases/{lease_id}/change-rent", body, { values: { lease_id: id } }),
+  );
+}
+
+export async function removeCustomRent(id: string, startDate: string): Promise<FormState> {
+  return act({}, () =>
+    changeCustomRents(id, (rents) => rents.filter((rent) => rent.startDate !== startDate)),
+  );
+}
+
 export async function createContract(id: string, _: FormState, form: FormData): Promise<FormState> {
   const t = await getTranslations("form");
   const values = { languages: read(form, "languages") };
@@ -205,8 +289,17 @@ async function explain(error: unknown): Promise<FormState> {
   if (!(error instanceof ApiError)) throw error;
   const form = await getTranslations("form");
   const t = await getTranslations("leases.problems");
-  const problem = (code: string) => {
+  const nearest = await nearestDays(error);
+  const problem = (code: string, field: string) => {
     switch (code) {
+      case "NOT_WHOLE_PERIODS":
+        return t(field === "startDate" ? "notPeriodStart" : "notPeriodEnd", { dates: nearest });
+      case "ALREADY_STARTED":
+        return t("periodStarted");
+      case "UNCHANGED":
+        return t("rentUnchanged");
+      case "BEFORE_SIGNATURE":
+        return t("beforeSignature");
       case "BEFORE_START":
         return t("endBeforeStart");
       case "BEFORE_PREVIOUS_END":
@@ -221,11 +314,16 @@ async function explain(error: unknown): Promise<FormState> {
   };
   switch (error.code) {
     case "VALIDATION_ERROR":
+      if (error.fields.some(({ field }) => field === "customRents")) {
+        return { message: t("rentsDontFit") };
+      }
       return {
         fields: Object.fromEntries(
           error.fields.map(({ field, code }) => [
             field,
-            field === "terminatedOn" && code === "BEFORE_START" ? t("beforeStart") : problem(code),
+            field === "terminatedOn" && code === "BEFORE_START"
+              ? t("beforeStart")
+              : problem(code, field),
           ]),
         ),
       };
@@ -259,6 +357,10 @@ async function explain(error: unknown): Promise<FormState> {
       return { message: t("pastEnd") };
     case "LEASE_HAS_PAYMENTS":
       return { message: t("payments") };
+    case "RENT_ALREADY_PAID": {
+      const date = `\u2068${formatDate(error.detail("periodStart"))}\u2069`;
+      return { message: t("rentPaid", { date }) };
+    }
     case "PDF_UNAVAILABLE":
       return { message: (await getTranslations("leases.contract"))("unavailable") };
     case "LEASE_NOT_DRAFT":

@@ -49,6 +49,8 @@ test("takes a lease from draft to contract, activation, renewal and an early end
   await expect(field(fields.isSeasonal)).toHaveAttribute("aria-invalid", "true");
   await field(fields.tenantId).selectOption({ index: 1 });
   await field(fields.isSeasonal).selectOption("no");
+  await field(fields.startDate).pressSequentially("1".repeat(12));
+  await expect(field(fields.startDate)).toHaveValue("1111-11-11"); // never more than 4 digits
   await field(fields.startDate).fill(day(-2));
   await field(fields.endDate).fill(day(9, 14));
   await field(fields.rentAmount).fill("١٬٢٥٠");
@@ -70,6 +72,27 @@ test("takes a lease from draft to contract, activation, renewal and an early end
   await expect(planned).toContainText("$14,350.00");
   await expectNoSidewaysScroll(page);
 
+  // Another rent for the first three periods, 750 more in all.
+  const different = block(leases.customRents.title);
+  await different.getByText(leases.customRents.open).click();
+  const choose = async (from: string, until: string, amount: string) => {
+    await field(leases.customRents.from).fill(from);
+    await field(leases.customRents.until).fill(until);
+    await field(leases.customRents.amount).fill(amount);
+    await button(leases.customRents.submit).click();
+  };
+  await choose(day(0), day(0, -1), "1500");
+  await expect(main.getByText(problems.rentUntilBeforeFrom)).toBeVisible();
+  await expect(field(leases.customRents.amount)).toHaveValue("1500");
+  await choose(day(-2, 4), day(1, -1), "1500");
+  const nearestStart = problems.notPeriodStart.split("{dates}")[0] ?? "";
+  await expect(main.getByText(nearestStart)).toContainText(shown(day(-2)));
+  await expect(main.getByText(nearestStart)).toContainText(shown(day(-1)));
+  await choose(day(-2), day(1, -1), "1500");
+  await expect(different.getByRole("listitem")).toContainText("$1,500.00");
+  await expect(planned).toContainText("$15,100.00");
+  await expectNoSidewaysScroll(page);
+
   // The contract is a real PDF with the Arabic font in it.
   await field(leases.contract.languages).selectOption("AR_FR_ar");
   await button(leases.contract.create).click();
@@ -85,6 +108,10 @@ test("takes a lease from draft to contract, activation, renewal and an early end
   await main.getByRole("link", { name: leases.edit, exact: true }).click();
   await expect(field(fields.rentAmount)).toHaveValue("1250");
   await field(fields.rentAmount).fill("1300");
+  await field(fields.paymentFrequency).selectOption("QUARTERLY");
+  await button(leases.save).click();
+  await expect(main.getByText(problems.rentsDontFit)).toBeVisible();
+  await field(fields.paymentFrequency).selectOption("MONTHLY");
   await button(leases.save).click();
   await expect(main.getByText(leases.contract.none)).toBeVisible();
 
@@ -99,6 +126,8 @@ test("takes a lease from draft to contract, activation, renewal and an early end
   const schedule = block(leases.schedule.title);
   await expect(schedule.getByRole("row")).toHaveCount(11); // without the two settled months
   await expect(schedule).toContainText("$1,300.00");
+  await expect(schedule.getByText("$1,500.00")).toHaveCount(1); // the third of the three periods
+  await expect(block(leases.groups.terms).getByRole("listitem")).toContainText("$1,500.00");
   await expect(main.getByText(shown(day(34, -1))).first()).toBeVisible(); // protected until
 
   await main
@@ -106,11 +135,29 @@ test("takes a lease from draft to contract, activation, renewal and an early end
     .setInputFiles({ name: "signed.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(main.getByRole("link", { name: "signed.pdf" })).toBeVisible();
 
+  // Another rent, agreed while the lease is active, for one month.
+  const changes = block(leases.rentChange.title);
+  await changes.getByText(leases.rentChange.open).click();
+  await expect(field(leases.rentChange.from)).toHaveValue(day(1));
+  await field(leases.rentChange.from).fill(day(0));
+  await field(leases.rentChange.until).fill(day(3, -1));
+  await field(leases.rentChange.amount).fill("1700");
+  await field(leases.rentChange.agreedOn).fill(day(-1));
+  await button(leases.rentChange.submit).click();
+  await expect(main.getByText(problems.periodStarted)).toBeVisible();
+  await field(leases.rentChange.from).fill(day(2));
+  await button(leases.rentChange.submit).click();
+  await expect(changes.getByRole("listitem")).toContainText("$1,700.00");
+  await expect(schedule.getByText("$1,700.00")).toHaveCount(1);
+  await expect(schedule.getByRole("row")).toHaveCount(11);
+  await expectNoSidewaysScroll(page);
+
   // A renewal at a higher rent, which is then given up.
   await main.getByRole("link", { name: leases.renew.open, exact: true }).click();
+  await expect(main.getByText(leases.customRents.notCopied)).toBeVisible();
   await expect(field(fields.startDate)).toHaveValue(day(9, 15));
   await field(fields.endDate).fill(day(21, 14));
-  await field(fields.rentAmount).fill("1400");
+  await field(fields.rentAmount).fill("1800");
   await button(leases.renew.submit).click();
   await expect(main.getByText(leases.warnings.RENT_CHANGED_INSIDE_PROTECTED_PERIOD)).toBeVisible();
   await main.getByText(leases.cancelLease.openDraft).click();
@@ -146,9 +193,11 @@ test("finds the leases that need attention, and explains why", async ({ page, la
   await page.getByRole("link", { name: text.navigation.leases, exact: true }).click();
   await main.getByRole("link", { name: leaseStatus.DRAFT, exact: true }).click();
   await expect(page).toHaveURL(/status=DRAFT/);
-  await expect(main.getByRole("listitem")).toHaveCount(1);
+  await expect(main.getByText(leaseStatus.ACTIVE, { exact: true })).toHaveCount(1); // the filter
   await main.getByRole("link", { name: /Rami Example/ }).click();
-  await expect(main.getByText("$2,800.00").first()).toBeVisible();
+  await expect(main.getByText("$3,000.00")).toBeVisible();
+  const different = main.getByRole("listitem").filter({ hasText: "$900.00" });
+  await expect(different).toBeVisible();
 
   await page.getByRole("link", { name: text.navigation.dashboard, exact: true }).click();
   await main

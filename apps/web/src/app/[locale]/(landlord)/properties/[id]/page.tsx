@@ -145,7 +145,7 @@ export default async function PropertyPage({ params }: PageProps<"/[locale]/prop
           <ActionForm
             action={deleteProperty.bind(null, id)}
             submit={t("delete.confirm")}
-            isDangerous
+            tone="danger"
           />
         </div>
       </details>

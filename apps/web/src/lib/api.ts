@@ -51,6 +51,12 @@ export class ApiError extends Error {
       : [];
   }
 
+  /** A detail that is a list of texts, or an empty list. */
+  list(name: string): string[] {
+    const value = this.details[name];
+    return Array.isArray(value) ? value.filter((one) => typeof one === "string") : [];
+  }
+
   /** A detail that is a text, such as a date, or "" when there is none. */
   detail(name: string): string {
     const value = this.details[name];

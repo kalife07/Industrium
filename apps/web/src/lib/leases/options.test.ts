@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chosenLeases, possibleActions, readLeaseFilters } from "./options";
+import { chosenLeases, freePeriods, possibleActions, readLeaseFilters } from "./options";
 
 const ID = "0b9f3c52-7c0e-4a55-9a40-0c2b7a1f6d11";
 
@@ -22,6 +22,34 @@ describe("lease filters", () => {
       expect(readLeaseFilters(query).page).toBe(1);
     },
   );
+});
+
+describe("free periods", () => {
+  const charges = ["01", "02", "03", "04"].map((month, index) => ({
+    sequence: index + 1,
+    periodStart: `2027-${month}-01`,
+    periodEnd: `2027-${month}-28`,
+    dueDate: `2027-${month}-01`,
+    amount: "500.00",
+  }));
+  const free = (customRents: [string, string][], finalPeriodAmount: string | null = null) =>
+    freePeriods(
+      {
+        customRents: customRents.map(([startDate, endDate]) => ({
+          startDate,
+          endDate,
+          amount: "1.00",
+        })),
+        finalPeriodAmount,
+      },
+      charges,
+    ).map(({ sequence }) => sequence);
+
+  it("leave out those with a rent of their own and a shorter last one", () => {
+    expect(free([])).toEqual([1, 2, 3, 4]);
+    expect(free([["2027-02-01", "2027-03-28"]])).toEqual([1, 4]);
+    expect(free([["2027-01-01", "2027-01-28"]], "200.00")).toEqual([2, 3]);
+  });
 });
 
 describe("possible actions", () => {

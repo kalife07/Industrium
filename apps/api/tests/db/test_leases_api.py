@@ -576,6 +576,331 @@ def test_a_lease_with_payments_is_not_cancelled(
         done(act(person, {"id": lease.id}, "cancel", **WHY))
 
 
+# ---- another rent for some periods ----
+
+
+def rent(first: str, last: str, amount: str) -> dict[str, str]:
+    return {"startDate": first, "endDate": last, "amount": amount}
+
+
+SUMMER = rent("2026-07-01", "2026-09-30", "800.00")
+SPRING = rent("2027-03-01", "2027-03-31", "450.00")
+
+
+def amounts(rows: list[dict[str, Any]]) -> list[str]:
+    return [row["amount"].removesuffix(".00") for row in rows]
+
+
+def test_custom_rents(landlord: LandlordMaker) -> None:
+    person = landlord()
+    lease = draft(person, customRents=[SPRING, SUMMER])
+    assert lease["customRents"] == [SUMMER, SPRING]  # in order
+    assert (lease["rentAmount"], lease["yearlyRent"]) == ("500.00", None)
+    assert read(person, lease) == lease
+    assert done(person.get("/leases"))["data"] == [lease]
+
+    expected = ["500"] + ["800"] * 3 + ["500"] * 5 + ["450"] + ["500"] * 2
+    preview = done(person.get(f"/leases/{lease['id']}/schedule-preview"))
+    assert (amounts(preview["charges"]), preview["total"]) == (expected, "6850.00")
+    live = done(act(person, lease, "activate", **SIGNED))
+    assert live["customRents"] == [SUMMER, SPRING]
+    assert amounts(charges(person, lease)) == expected
+
+    path = f"/leases/{lease['id']}"
+    assert code(person.patch(path, {"customRents": []})) == (409, "LEASE_NOT_DRAFT")
+
+
+@pytest.mark.parametrize(
+    ("rents", "error"),
+    [
+        ([rent("2026-07-02", "2026-09-30", "800")], "NOT_WHOLE_PERIODS"),
+        ([rent("2026-07-01", "2026-09-29", "800")], "NOT_WHOLE_PERIODS"),
+        ([rent("2026-05-01", "2026-06-30", "800")], "NOT_WHOLE_PERIODS"),
+        ([rent("2027-05-01", "2027-06-30", "800")], "NOT_WHOLE_PERIODS"),
+        ([rent("2026-09-01", "2026-07-31", "800")], "BEFORE_START"),
+        ([SUMMER, rent("2026-09-01", "2026-10-31", "800")], "OVERLAP"),
+        ([SUMMER, rent("2026-08-01", "2026-08-31", "700")], "OVERLAP"),
+        ([SUMMER, SUMMER], "OVERLAP"),
+    ],
+)
+def test_custom_rents_cover_whole_periods_once(
+    landlord: LandlordMaker, rents: list[dict[str, str]], error: str
+) -> None:
+    person = landlord()
+    response = person.post("/leases", terms(person, customRents=rents))
+    assert field_error(response) == ("customRents", error)
+    lease = draft(person)
+    response = person.patch(f"/leases/{lease['id']}", {"customRents": rents})
+    assert field_error(response) == ("customRents", error)
+    assert read(person, lease) == lease
+
+
+def test_the_nearest_days_are_suggested(landlord: LandlordMaker) -> None:
+    person = landlord()
+    for rents, part, nearest in (
+        (("2026-07-02", "2026-09-30"), "startDate", ["2026-07-01", "2026-08-01"]),
+        (("2026-05-01", "2026-09-30"), "startDate", ["2026-06-01"]),
+        (("2026-07-01", "2026-09-29"), "endDate", ["2026-08-31", "2026-09-30"]),
+        (("2026-07-01", "2027-06-30"), "endDate", ["2027-05-31"]),
+    ):
+        body = terms(person, customRents=[rent(*rents, "800")])
+        details = person.post("/leases", body).json()["details"]
+        assert (details["part"], details["nearest"]) == (part, nearest)
+
+
+def test_custom_rents_in_lebanese_pounds_have_no_decimals(landlord: LandlordMaker) -> None:
+    person = landlord()
+    lbp = {"currency": "LBP", "rentAmount": "9000000"}
+    body = terms(person, **lbp, customRents=[SUMMER | {"amount": "9500000.50"}])
+    assert field_error(person.post("/leases", body)) == ("customRents", "LBP_WITH_DECIMALS")
+    for wrong in ("0", "-1", "1e3"):
+        body = terms(person, customRents=[SUMMER | {"amount": wrong}])
+        assert code(person.post("/leases", body)) == (422, "VALIDATION_ERROR")
+
+
+def test_a_shorter_last_period_keeps_its_own_amount(landlord: LandlordMaker) -> None:
+    person = landlord()
+    short = {"endDate": "2026-08-15", "finalPeriodAmount": "250.00"}
+    late = [rent("2026-07-01", "2026-08-15", "800.00")]
+    body = terms(person, **short, customRents=late)
+    assert field_error(person.post("/leases", body)) == ("customRents", "NOT_WHOLE_PERIODS")
+    lease = draft(person, **short, customRents=[rent("2026-07-01", "2026-07-31", "800.00")])
+    preview = done(person.get(f"/leases/{lease['id']}/schedule-preview"))
+    assert amounts(preview["charges"]) == ["500", "800", "250"]
+
+
+def test_changing_custom_rents(landlord: LandlordMaker, as_owner: AsOwner) -> None:
+    person = landlord()
+    lease = draft(person, customRents=[SUMMER])
+    path = f"/leases/{lease['id']}"
+    done(act(person, lease, "contract", **BOTH))
+    kept = done(person.patch(path, {"customRents": [SUMMER]}))
+    assert kept["contractDocumentId"]  # nothing changed
+
+    changed = done(person.patch(path, {"customRents": [SUMMER, SPRING]}))
+    assert (changed["customRents"], changed["contractDocumentId"]) == ([SUMMER, SPRING], None)
+    log = "SELECT changes->'custom_rents' FROM app.audit_logs WHERE entity_id = $1 AND {0}"
+    logged = as_owner(log.format("action = 'LEASE_UPDATED'"), UUID(lease["id"]))
+    assert "450.00" in str(logged)
+
+    # Other terms can change around them, but not in a way that gives them another meaning.
+    assert done(person.patch(path, {"rentAmount": "550.00"}))["customRents"] == [SUMMER, SPRING]
+    again = ("customRents", "ENTER_AGAIN")
+    assert field_error(person.patch(path, {"currency": "LBP"})) == again
+    quarterly = {"paymentFrequency": "QUARTERLY"}
+    assert field_error(person.patch(path, quarterly)) == again
+    moved = {"startDate": "2026-06-10", "endDate": "2027-06-09"}
+    assert field_error(person.patch(path, moved)) == ("customRents", "NOT_WHOLE_PERIODS")
+
+    sent = [rent("2026-06-01", "2026-08-31", "1800.00")]
+    assert done(person.patch(path, {**quarterly, "customRents": sent}))["customRents"] == sent
+    cleared = done(person.patch(path, {"customRents": []}))
+    assert (cleared["customRents"], cleared["yearlyRent"]) == ([], "2200.00")
+    assert code(person.patch(path, {"customRents": None})) == (422, "VALIDATION_ERROR")
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"customRents": [SUMMER]}, True),
+        ({"customRents": [SPRING]}, False),  # lower, then as before
+        ({"customRents": [rent("2026-06-01", "2026-06-30", "400.00")]}, True),
+        ({"customRents": [SUMMER], "isSeasonal": True}, False),
+        ({"customRents": [rent("2026-06-01", "2027-05-31", "800.00")]}, False),
+        ({}, False),
+    ],
+)
+def test_a_rent_that_rises_inside_the_protected_period(
+    landlord: LandlordMaker, change: dict[str, Any], expected: bool
+) -> None:
+    warnings = draft(landlord(), **change)["warnings"]
+    assert ("RENT_RISES_INSIDE_PROTECTED_PERIOD" in warnings) is expected
+
+
+def test_a_rent_that_rises_after_the_protected_period(landlord: LandlordMaker) -> None:
+    fourth_year = rent("2029-06-01", "2030-05-31", "800.00")
+    lease = draft(landlord(), endDate="2030-05-31", customRents=[fourth_year])
+    assert lease["warnings"] == ["REGISTRATION_NEEDED"]
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        ([], [rent("2027-07-01", "2027-07-31", "501.00")], True),
+        ([], [rent("2027-07-01", "2027-07-31", "400.00")], False),
+        ([SUMMER], [], False),
+        ([SPRING], [], True),  # more on average
+        ([SUMMER], [rent("2027-07-01", "2027-09-30", "800.00")], False),
+        ([SUMMER], [rent("2027-07-01", "2027-10-31", "800.00")], True),
+    ],
+)
+def test_a_renewal_is_compared_with_every_rent(
+    landlord: LandlordMaker,
+    before: list[dict[str, str]],
+    after: list[dict[str, str]],
+    expected: bool,
+) -> None:
+    person = landlord()
+    old = active(person, customRents=before)
+    dates = {"endDate": "2028-05-31", "rentAmount": "500.00"}
+    copied = done(act(person, old, "renew", **dates, customRents=after))
+    assert copied["customRents"] == after  # those of the old lease aren't copied
+    assert ("RENT_CHANGED_INSIDE_PROTECTED_PERIOD" in copied["warnings"]) is expected
+
+
+# ---- changing the rent of an active lease ----
+
+AGREED = {"startDate": "2026-08-01", "amount": "600.00", "agreedOn": "2026-06-10"}
+
+
+def change(person: Person, lease: dict[str, Any], **changed: object) -> Any:
+    return act(person, lease, "change-rent", **{**AGREED, **changed})
+
+
+def test_a_new_rent_until_the_end(landlord: LandlordMaker, as_owner: AsOwner) -> None:
+    person = landlord()
+    lease = active(person)
+    assert (lease["currentRentAmount"], lease["nextPeriodStart"]) == ("500.00", "2026-07-01")
+    before = charges(person, lease)
+    changed = done(change(person, lease, note="  Agreed by phone "))
+    assert changed["rentChanges"] == [
+        {
+            "startDate": "2026-08-01",
+            "endDate": "2027-05-31",
+            "untilEnd": True,
+            "amount": "600.00",
+            "agreedOn": "2026-06-10",
+            "note": "Agreed by phone",
+        }
+    ]
+    assert (changed["rentAmount"], changed["currentRentAmount"]) == ("500.00", "500.00")
+    assert changed["yearlyRent"] is None
+    assert "RENT_RISES_INSIDE_PROTECTED_PERIOD" in changed["warnings"]
+
+    rows = charges(person, lease)
+    assert amounts(rows) == ["500"] * 2 + ["600"] * 10
+    same = ("periodStart", "periodEnd", "dueDate", "currency")
+    assert [[row[name] for name in same] for row in rows] == [
+        [row[name] for name in same] for row in before
+    ]
+    # What was owed before stays on record, voided.
+    old = (
+        "SELECT count(*) FROM app.rent_charges WHERE lease_id = $1 AND amount = 500"
+        " AND void_reason = 'Rent changed'"
+    )
+    assert as_owner(old, UUID(lease["id"])) == 10
+    assert as_owner(ACTIONS, UUID(lease["id"])).endswith("LEASE_RENT_CHANGED")
+
+
+def test_a_new_rent_for_some_periods_then_another(landlord: LandlordMaker) -> None:
+    person = landlord()
+    lease = active(person, customRents=[SUMMER])
+    done(change(person, lease, endDate="2026-10-31"))
+    expected = ["500", "800", "600", "600", "600"] + ["500"] * 7
+    assert amounts(charges(person, lease)) == expected
+    # The latest one counts, also for a period that already changed.
+    lower = {"startDate": "2026-10-01", "endDate": "2026-11-30", "amount": "400.00"}
+    changed = done(change(person, lease, **lower))
+    assert [one["untilEnd"] for one in changed["rentChanges"]] == [False, False]
+    assert amounts(charges(person, lease)) == expected[:4] + ["400"] * 2 + ["500"] * 6
+    # Sent twice, for example on a slow connection.
+    assert field_error(change(person, lease, **lower)) == ("amount", "UNCHANGED")
+    page = done(person.get(f"/leases/{lease['id']}/rent-charges", page="2", pageSize="5"))
+    assert (amounts(page["data"]), page["meta"]["total"]) == (["400"] + ["500"] * 4, 12)
+
+
+@pytest.mark.parametrize(
+    ("changed", "error"),
+    [
+        ({"startDate": "2026-06-01"}, ("startDate", "ALREADY_STARTED")),
+        ({"startDate": "2026-08-02"}, ("startDate", "NOT_WHOLE_PERIODS")),
+        ({"startDate": "2027-06-01"}, ("startDate", "NOT_WHOLE_PERIODS")),
+        ({"endDate": "2026-08-30"}, ("endDate", "NOT_WHOLE_PERIODS")),
+        ({"endDate": "2026-07-31"}, ("endDate", "BEFORE_START")),
+        ({"agreedOn": "2026-06-16"}, ("agreedOn", "IN_FUTURE")),
+        ({"agreedOn": "2026-05-19"}, ("agreedOn", "BEFORE_SIGNATURE")),
+        ({"agreedOn": None}, ("agreedOn", "DATE_TYPE")),
+        ({"amount": "500.00"}, ("amount", "UNCHANGED")),
+        ({"amount": "0"}, ("amount", "GREATER_THAN")),
+    ],
+)
+def test_a_new_rent_that_is_refused(
+    landlord: LandlordMaker, changed: dict[str, str | None], error: tuple[str, str]
+) -> None:
+    person = landlord()
+    lease = active(person)
+    assert field_error(change(person, lease, **changed)) == error
+    assert read(person, lease) == lease
+
+
+def test_a_new_rent_only_replaces_what_is_owed(landlord: LandlordMaker) -> None:
+    person = landlord()
+    settled = active_from(person, "2026-10-01")
+    response = change(person, settled)
+    assert code(response) == (409, "RENT_ALREADY_PAID")
+    assert response.json()["details"] == {"periodStart": "2026-08-01"}
+    done(change(person, settled, startDate="2026-10-01"))
+    assert amounts(charges(person, settled)) == ["600"] * 8
+
+
+def active_from(person: Person, first: str) -> dict[str, Any]:
+    """Earlier periods were settled outside the app."""
+    return done(act(person, draft(person), "activate", **SIGNED, chargesFrom=first))
+
+
+@pytest.mark.parametrize("amount", [500, 1])
+def test_a_paid_period_keeps_its_rent(landlord: LandlordMaker, save: Save, amount: int) -> None:
+    person = landlord()
+    books = Books(person)
+    lease = books.lease("Karim Haddad")
+    paid = books.charge(lease, "2026-08-01", 500)
+    books.charge(lease, "2026-09-01", 500)
+    books.pay(lease, paid, amount)
+    save(*books.rows)
+    row = {"id": lease.id}
+    one = {"endDate": "2026-08-31"}
+    assert code(change(person, row, **one)) == (409, "RENT_ALREADY_PAID")
+    september = {"startDate": "2026-09-01", "endDate": "2026-09-30"}
+    done(change(person, row, **september))
+    assert amounts(charges(person, row)) == ["500", "600"]
+
+
+def test_a_new_rent_needs_an_active_lease(landlord: LandlordMaker) -> None:
+    person = landlord()
+    lease = draft(person)
+    assert code(change(person, lease)) == (409, "LEASE_NOT_ACTIVE")
+    old = active(person, startDate="2025-06-01", endDate="2026-05-31")
+    assert old["nextPeriodStart"] is None
+    assert field_error(change(person, old)) == ("startDate", "ALREADY_STARTED")
+
+
+def test_a_new_rent_keeps_a_shorter_last_period(landlord: LandlordMaker) -> None:
+    person = landlord()
+    lease = active(person, endDate="2026-09-15", finalPeriodAmount="250.00")
+    assert done(change(person, lease))["rentChanges"][0]["untilEnd"] is True
+    assert amounts(charges(person, lease)) == ["500", "500", "600", "250"]
+
+
+def test_ending_early_after_a_new_rent(landlord: LandlordMaker) -> None:
+    person = landlord()
+    lease = active(person)
+    done(change(person, lease))
+    leave = {"terminatedOn": "2026-06-15", "reason": "Moved", "confirmProtectedPeriod": True}
+    done(act(person, lease, "terminate", **leave))
+    rows = charges(person, lease)
+    assert [row["voidReason"] for row in rows] == [None] + ["Moved"] * 11
+    assert amounts(rows) == ["500"] * 2 + ["600"] * 10
+
+
+def test_a_renewal_is_compared_with_the_new_rent(landlord: LandlordMaker) -> None:
+    person = landlord()
+    old = active(person)
+    done(change(person, old, startDate="2026-07-01"))
+    new = done(act(person, old, "renew", endDate="2028-05-31", rentAmount="600.00"))
+    assert (new["rentAmount"], new["rentChanges"]) == ("600.00", [])
+    assert "RENT_CHANGED_INSIDE_PROTECTED_PERIOD" in new["warnings"]  # the first month cost 500
+
+
 # ---- the contract ----
 
 BOTH = {"languagePair": "AR_FR", "prevailingLanguage": "ar"}
@@ -694,6 +1019,7 @@ def test_another_organization_reaches_nothing(
         "terminate": leave,
         "cancel": WHY,
         "contract": BOTH,
+        "change-rent": AGREED,
     }.items():
         assert code(act(stranger, lease, action, **body)) == missing, action
     assert code(start(stranger, type="SIGNED_LEASE", leaseId=lease["id"])) == missing

@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { cache } from "react";
 
 import { Money } from "@/components/dashboard/money";
 import { Block, LoadError } from "@/components/ui/block";
@@ -9,11 +10,13 @@ import { formatDate, formatMoney } from "@/lib/format";
 
 type Row = Schemas["PlannedCharge"] & Partial<Schemas["RentChargeOut"]>;
 
-/** What activating the draft would create. */
+/** What activating the draft would create. Two parts of the page need it. */
+export const getPreview = cache((leaseId: string) =>
+  attempt(apiGet("/api/v1/leases/{lease_id}/schedule-preview", { values: { lease_id: leaseId } })),
+);
+
 export async function PlannedSchedule({ leaseId }: { leaseId: string }) {
-  const preview = await attempt(
-    apiGet("/api/v1/leases/{lease_id}/schedule-preview", { values: { lease_id: leaseId } }),
-  );
+  const preview = await getPreview(leaseId);
   if (!preview) return <LoadError />;
   const t = await getTranslations("leases.schedule");
   return (

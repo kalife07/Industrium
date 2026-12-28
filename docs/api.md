@@ -201,11 +201,12 @@ All for landlords.
 | `GET /leases/:id/schedule-preview` | The charges that activation would create. Optional: `chargesFrom` | `LEASE_NOT_DRAFT` |
 | `POST /leases/:id/activate` | Creates the charges | `LEASE_NOT_DRAFT`, `TENANT_ARCHIVED`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_DATES_OVERLAP`, `PROPERTY_STILL_OCCUPIED` |
 | `POST /leases/:id/renew` | Creates a new draft lease. 201 | `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, and those of `POST` |
+| `POST /leases/:id/change-rent` | Another rent for later periods of an active lease, once the tenant agreed | `LEASE_NOT_ACTIVE`, `RENT_ALREADY_PAID` |
 | `POST /leases/:id/end` | At or after the agreed end | `LEASE_NOT_ACTIVE`, `LEASE_NOT_YET_ENDED`, `PROTECTED_PERIOD_CONFIRMATION_REQUIRED` |
 | `POST /leases/:id/terminate` | Before the agreed end | `LEASE_NOT_ACTIVE`, `LEASE_PAST_END`, `LEASE_ALREADY_RENEWED`, `PROTECTED_PERIOD_CONFIRMATION_REQUIRED` |
 | `POST /leases/:id/cancel` | For a lease entered by mistake, or one that never took effect | `LEASE_NOT_CANCELLABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_HAS_PAYMENTS` |
 | `POST /leases/:id/contract` | Creates the bilingual PDF. 201 with the document | `LEASE_NOT_DRAFT`, `PDF_UNAVAILABLE` |
-| `GET /leases/:id/rent-charges` | In order, including voided ones | |
+| `GET /leases/:id/rent-charges` | In order, including voided ones, except those that a rent change replaced | |
 
 | Field | Create | Change (draft) | Notes |
 |---|---|---|---|
@@ -215,7 +216,11 @@ All for landlords.
 | `signedOn` | optional | optional | Required to activate |
 | `isSeasonal` | required | optional | The landlord must choose |
 | `rentAmount`, `currency`, `paymentFrequency` | required | optional | `rentAmount` is **per payment period** |
-| `yearlyRent` | — | — | `rentAmount` × periods per year |
+| `customRents` | optional | optional | Another rent for some periods: a list of `startDate`, `endDate` and `amount`, also **per payment period**. Sending it replaces the whole list |
+| `rentChanges` | — | — | What `change-rent` recorded, in order: `startDate`, `endDate`, `untilEnd`, `amount`, `agreedOn`, `note` |
+| `currentRentAmount` | — | — | The rent of today's period, or of the nearest one |
+| `nextPeriodStart` | — | — | The first day a rent change can start on. `null` when there is none |
+| `yearlyRent` | — | — | `rentAmount` × periods per year. `null` when some periods have another rent |
 | `finalPeriodAmount` | depends | depends | Required when the last period is shorter, refused otherwise |
 | `protectedEndDate` | — | — | Calculated. `null` for seasonal leases |
 | `terminatedOn` | — | — | |
@@ -228,7 +233,8 @@ All for landlords.
 | Action | Body | Details |
 |---|---|---|
 | `activate` | `signedOn`, `chargesFrom` | Only periods starting on or after `chargesFrom` get a charge; earlier ones count as settled outside the app. Left out, all periods get one |
-| `renew` | `endDate`, `rentAmount` required; `startDate`, `signedOn`, `currency`, `paymentFrequency`, `finalPeriodAmount` optional | Starts the day after the old lease ends unless `startDate` says later. Other values are copied. Only `ACTIVE` and `ENDED` leases |
+| `renew` | `endDate`, `rentAmount` required; `startDate`, `signedOn`, `currency`, `paymentFrequency`, `finalPeriodAmount` optional | Starts the day after the old lease ends unless `startDate` says later. Other values are copied, except `customRents`, which belong to the old dates. Only `ACTIVE` and `ENDED` leases |
+| `change-rent` | `startDate`, `amount`, `agreedOn` required; `endDate`, `note` | From the first day of a payment period that hasn't started to the last day of one, or to the end of the lease. All those periods must be unpaid. Their charges are voided and replaced |
 | `end` | `confirmProtectedPeriod` | |
 | `terminate` | `terminatedOn`, `reason` required; `confirmProtectedPeriod` | `terminatedOn` can't be in the future. Charges for later periods are voided, and anything paid on them becomes credit |
 | `cancel` | `reason` required | A draft, or an active lease without a valid payment. All its charges are voided. If this renewal had ended the previous lease, that lease is active again |
@@ -242,12 +248,25 @@ All for landlords.
 - When a renewal is activated and has already started, the old lease becomes `ENDED` at once. Otherwise the daily job does it on the start date.
 - `end` and `terminate` return `PROTECTED_PERIOD_CONFIRMATION_REQUIRED` with the protected end date until `confirmProtectedPeriod` is `true`.
 
+**Different rents.** Each entry of `customRents` covers whole payment periods, from the first day of one to the last day of the same or a later one, so no amount is ever divided. A shorter last period keeps `finalPeriodAmount`. Problems are a `VALIDATION_ERROR` on `customRents`:
+
+| Code | Means |
+|---|---|
+| `NOT_WHOLE_PERIODS` | The days don't match the payment periods, for example after the lease's dates changed. `details` has `part` (`startDate` or `endDate`) and `nearest`, the one or two closest days that would do |
+| `BEFORE_START` | The last day comes before the first |
+| `OVERLAP` | A period has two different rents |
+| `LBP_WITH_DECIMALS` | |
+| `ENTER_AGAIN` | The currency or the payment frequency changed without sending `customRents` again. The old numbers would mean something else |
+
+**Rent changes.** The latest change counts for a period, then `customRents`, then `rentAmount`. A shorter last period keeps `finalPeriodAmount`. Problems with a field are a `VALIDATION_ERROR` on it: `ALREADY_STARTED`, `NOT_WHOLE_PERIODS`, `BEFORE_START`, `UNCHANGED`, `LBP_WITH_DECIMALS`, `IN_FUTURE` or `BEFORE_SIGNATURE`. `RENT_ALREADY_PAID` gives the `periodStart` of the first period that is paid, even in part, or was settled outside the app.
+
 **Warnings** never block anything:
 
 | Code | Shown when |
 |---|---|
 | `ENDS_INSIDE_PROTECTED_PERIOD` | The agreed end is before the protected end |
-| `RENT_CHANGED_INSIDE_PROTECTED_PERIOD` | A renewal starts inside the protected period with a higher yearly rent or another currency |
+| `RENT_CHANGED_INSIDE_PROTECTED_PERIOD` | A renewal starts inside the protected period with another currency, or a rent that is higher at its peak or on average |
+| `RENT_RISES_INSIDE_PROTECTED_PERIOD` | `customRents` or a rent change make a later period inside the protection cost more than the first one |
 | `REGISTRATION_NEEDED` | The lease is longer than three years |
 | `PAST_AGREED_END` | It is still active after its agreed end |
 
@@ -486,7 +505,7 @@ Tenants never receive private notes, the owner's details, title-deed details, ex
 | 401 | `NOT_AUTHENTICATED` |
 | 403 | `ACCOUNT_SETUP_REQUIRED`, `ACCOUNT_SUSPENDED`, `ORGANIZATION_SUSPENDED`, `ROLE_NOT_ALLOWED`, `ACCOUNT_NOT_A_TENANT`, `AI_READING_DISABLED` |
 | 404 | `NOT_FOUND`, `CONTRACT_NOT_AVAILABLE`, `EXCHANGE_RATE_NOT_SET` |
-| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `TENANT_IN_USE`, `TENANT_HAS_ACTIVE_LEASE`, `TENANT_ARCHIVED`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
+| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `TENANT_IN_USE`, `TENANT_HAS_ACTIVE_LEASE`, `TENANT_ARCHIVED`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `RENT_ALREADY_PAID`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
 | 409, needs confirmation | `PROTECTED_PERIOD_CONFIRMATION_REQUIRED`, `RATE_CONFIRMATION_REQUIRED` |
 | 422 | `VALIDATION_ERROR`, `INVITATION_INVALID`, `OLD_RENT_NOT_SUPPORTED`, `FINAL_PERIOD_AMOUNT_REQUIRED`, `FINAL_PERIOD_AMOUNT_NOT_ALLOWED`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_PROPERTY_MISMATCH`, `BUILDING_NOT_FOUND`, `EXCHANGE_RATE_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `DOCUMENT_TYPE_NOT_UPLOADABLE`, `DOCUMENT_PARENT_INVALID`, `DOCUMENT_NOT_READABLE`, `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `FILE_MISSING`, `FILE_REJECTED`, `TOO_MANY_PHOTOS` |
 | 429 | `AI_LIMIT_REACHED` |

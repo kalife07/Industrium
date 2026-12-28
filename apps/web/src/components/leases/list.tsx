@@ -71,7 +71,7 @@ function LeaseCard({ lease }: { lease: Schemas["LeaseOut"] }) {
         <Dates start={lease.startDate} end={lease.endDate} />
       </span>
       <span className="text-sm">
-        <Rent lease={lease} />
+        <Rent lease={lease} isNow={lease.status !== "DRAFT"} />
       </span>
       {lease.warnings.includes("PAST_AGREED_END") && (
         <span className="self-start rounded bg-amber-100 px-2 py-0.5 text-sm text-amber-950">
@@ -82,18 +82,20 @@ function LeaseCard({ lease }: { lease: Schemas["LeaseOut"] }) {
   );
 }
 
-/** "$500.00 · Monthly". */
-export function Rent({
-  lease,
-}: {
-  lease: Pick<Schemas["LeaseOut"], "rentAmount" | "currency" | "paymentFrequency">;
-}) {
+/** "$500.00 · Monthly", and whether some periods cost something else. `isNow`: today's rent
+ * instead of the regular one. */
+export function Rent({ lease, isNow = false }: { lease: Schemas["LeaseOut"]; isNow?: boolean }) {
+  const t = useTranslations("leases.customRents");
   const frequencies = useTranslations("paymentFrequency");
   return (
     <>
-      <Money amount={lease.rentAmount} currency={lease.currency} />
+      <Money
+        amount={isNow ? lease.currentRentAmount : lease.rentAmount}
+        currency={lease.currency}
+      />
       {" · "}
       {frequencies(lease.paymentFrequency)}
+      {lease.customRents.length + lease.rentChanges.length > 0 && ` · ${t("varies")}`}
     </>
   );
 }

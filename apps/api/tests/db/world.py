@@ -14,6 +14,17 @@ INSERT INTO app.leases (id, organization_id, property_id, tenant_id, previous_le
 VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, 500, 'USD', 'MONTHLY')
 """
 
+CUSTOM_RENT = """
+INSERT INTO app.lease_custom_rents (organization_id, lease_id, start_date, end_date, amount)
+VALUES ($1, $2, $3, $4, 800)
+"""
+
+RENT_CHANGE = """
+INSERT INTO app.lease_rent_changes
+  (organization_id, lease_id, sequence, start_date, end_date, amount, agreed_on)
+VALUES ($1, $2, $3, $4, $5, 600, '2026-01-01')
+"""
+
 
 class World:
     def __init__(self, db: Connection, landlord_a: UUID, landlord_b: UUID, renter: UUID) -> None:

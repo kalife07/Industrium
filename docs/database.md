@@ -190,7 +190,7 @@ The contract. One property and one tenant per lease.
 | `terminated_on` | date |  |  | Last day, when ended early |
 | `ended_by_renewal` | boolean | yes | `false` | The start of its renewal ended it, so cancelling that renewal makes it active again. Only for `ENDED`. Added in migration 0003 |
 | `is_seasonal` | boolean | yes | `false` | Chosen by the landlord, never guessed from the property type |
-| `rent_amount` | numeric(18,2) | yes |  | Due **per payment period** |
+| `rent_amount` | numeric(18,2) | yes |  | Due **per payment period**, except in the periods of `lease_custom_rents` |
 | `currency` | text | yes |  | `USD`, `LBP` |
 | `payment_frequency` | text | yes |  | `MONTHLY`, `QUARTERLY`, `SEMI_ANNUAL`, `ANNUAL` |
 | `final_period_amount` | numeric(18,2) |  |  | Entered by the landlord when the last period is shorter |
@@ -212,6 +212,38 @@ CONSTRAINT leases_no_overlap EXCLUDE USING gist (
 ) WHERE (status IN ('ACTIVE', 'ENDED', 'TERMINATED'))
 ```
 
+### `lease_custom_rents`
+
+Another rent for some of a lease's payment periods, such as a season or the second year. Added in migration 0004.
+
+| Column | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `lease_id` | uuid | yes |  |  |
+| `start_date` | date | yes |  | First day of a payment period |
+| `end_date` | date | yes |  | Last day of the same or a later payment period |
+| `amount` | numeric(18,2) | yes |  | Due **per payment period**, in the lease's currency. Replaces `rent_amount` |
+
+- Two rows of a lease can't cover the same day.
+- The API checks that they cover whole payment periods, so no amount is ever divided.
+- Rows can be added and removed only while the lease is a draft. They are not copied to a renewal.
+
+### `lease_rent_changes`
+
+Another rent, agreed while the lease was active. Added in migration 0005.
+
+| Column | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `lease_id` | uuid | yes |  |  |
+| `sequence` | smallint | yes |  | 1, 2, 3… within the lease. The latest one counts for a period |
+| `start_date` | date | yes |  | First day of a payment period |
+| `end_date` | date | yes |  | Last day of the same or a later payment period |
+| `amount` | numeric(18,2) | yes |  | Due **per payment period**, in the lease's currency |
+| `agreed_on` | date | yes |  | When the tenant agreed |
+| `note` | text |  |  |  |
+
+- Rows can only be added, and only while the lease is active. They are never changed or deleted.
+- The charges it replaces are voided and new ones are added with the next sequence numbers, so what was owed before stays on record.
+
 ### `rent_charges`
 
 One amount due for one period of a lease. Created when the lease is activated.
@@ -229,6 +261,7 @@ One amount due for one period of a lease. Created when the lease is activated.
 | `void_reason` | text |  |  |  |
 
 - `lease_id, sequence` is unique.
+- A period of a lease has at most one charge that isn't voided.
 - The API can change only the two void columns.
 - **Indexes:** `organization_id, due_date`, without voided charges.
 
@@ -459,6 +492,7 @@ DRAFT ──activate──> ACTIVE ──end────────> ENDED
 |---|---|
 | Activate | Creates the rent charges, from a chosen date if the lease started before the landlord used the app. Fails if the dates overlap another lease on that property |
 | Renew | Creates a new lease linked by `previous_lease_id`. The old one becomes `ENDED` when the new one starts, and `ended_by_renewal` records why |
+| Change the rent | For later, unpaid periods of an active lease, once the tenant agreed. Replaces their charges |
 | End | At or after the agreed end. The app never does this by itself unless a renewal has started |
 | Terminate | Before the agreed end. Voids charges for periods that start after `terminated_on`; the current period stays due in full |
 | Cancel | For a lease entered by mistake, or one that never took effect. Voids all charges. Refused while the lease has a valid payment or an active renewal |
@@ -515,6 +549,8 @@ AND organization_id = (SELECT app.ctx_organization_id())
 | `tenants` | Read, add, update, delete own | Read own profiles |
 | `tenant_invitations` | Read, add, update own | — |
 | `leases` | Read, add, update own | Read own, except `DRAFT` and `CANCELLED` |
+| `lease_custom_rents` | Read own; add and delete those of a draft | Read those of the leases they can see |
+| `lease_rent_changes` | Read own; add to an active lease | Read those of the leases they can see |
 | `rent_charges` | Read, add, void own | Read those of visible leases |
 | `payments` | Read, add, void own | Read own |
 | `payment_allocations` | Read, add own | Read those of own payments |

@@ -22,6 +22,13 @@ class RentCharge(OrganizationRecord):
             "due_date",
             postgresql_where=text("voided_at IS NULL"),
         ),
+        Index(
+            "rent_charges_one_per_period",
+            "lease_id",
+            "period_start",
+            unique=True,
+            postgresql_where=text("voided_at IS NULL"),
+        ),
     )
 
     lease_id: Mapped[UUID]

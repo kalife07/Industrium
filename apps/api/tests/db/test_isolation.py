@@ -1,7 +1,7 @@
 """Row-level security: the second barrier between organizations, and around the tenant portal."""
 
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -9,7 +9,7 @@ from app.core.clock import today
 from app.models import Base
 from tests.db.conftest import AsWorld, Test
 from tests.db.connection import Connection
-from tests.db.world import PAYMENT, World
+from tests.db.world import CUSTOM_RENT, LEASE, PAYMENT, RENT_CHANGE, World
 
 # Every table that belongs to an organization, so a new one can't be forgotten.
 OWNED = [
@@ -27,6 +27,10 @@ VALUES ($1, $2, $3, now() + $4::interval)
 async def fill(w: World) -> UUID:
     """At least one row of organization A in every table, so "sees nothing" means something."""
     db, a, me = w.db, w.a, w.landlord_a
+    draft, first, last = uuid4(), date(2026, 1, 1), date(2026, 12, 31)
+    await db.run(LEASE, *w.lease(draft, first, last, place=w.chalet, status="DRAFT"))
+    await db.run(CUSTOM_RENT, a, draft, first, last)
+    await db.run(RENT_CHANGE, a, w.lease_id, 1, last, last)
     payment, ticket, bill = await w.pay(500), uuid4(), uuid4()
     await db.run(
         "INSERT INTO app.payment_allocations (organization_id, payment_id, rent_charge_id,"
@@ -127,6 +131,7 @@ def test_a_renter_sees_only_their_own_records(world: AsWorld) -> None:
             "properties": 1,
             "tenants": 1,
             "leases": 1,
+            "lease_rent_changes": 1,
             "rent_charges": 12,
             "payments": 1,
             "payment_allocations": 1,

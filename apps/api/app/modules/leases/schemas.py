@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import Field, StringConstraints, model_validator
 
 from app.core.pagination import Page, PageRequest
-from app.core.schemas import Input, Money, MoneyInput, Output, not_sent
+from app.core.schemas import Input, Money, MoneyInput, Output, ShortText, not_sent
 from app.models.enums import (
     Currency,
     LanguagePair,
@@ -21,6 +21,18 @@ Day = Annotated[date, Field(le=date(2100, 12, 31))]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
+class CustomRent(Input):
+    """Another rent for some whole payment periods: from the first day of one to the last day of
+    the same or a later one."""
+
+    start_date: Day
+    end_date: Day
+    amount: MoneyInput = Field(description="Per payment period")
+
+
+CustomRents = Annotated[list[CustomRent], Field(max_length=120)]
+
+
 class LeaseCreate(Input):
     property_id: UUID
     tenant_id: UUID
@@ -32,6 +44,7 @@ class LeaseCreate(Input):
     currency: Currency
     payment_frequency: PaymentFrequency
     final_period_amount: MoneyInput | None = None
+    custom_rents: CustomRents = Field(default_factory=list)
 
 
 class LeaseUpdate(Input):
@@ -45,10 +58,12 @@ class LeaseUpdate(Input):
     currency: Currency = Field(default_factory=not_sent)
     payment_frequency: PaymentFrequency = Field(default_factory=not_sent)
     final_period_amount: MoneyInput | None = None
+    custom_rents: CustomRents = Field(default_factory=not_sent, description="Replaces them all")
 
 
 class LeaseRenew(Input):
-    """What is left out is copied from the old lease, except a shorter last period's amount."""
+    """What is left out is copied from the old lease, except amounts for only some of its
+    periods."""
 
     end_date: Day
     rent_amount: MoneyInput
@@ -59,6 +74,7 @@ class LeaseRenew(Input):
     currency: Currency = Field(default_factory=not_sent)
     payment_frequency: PaymentFrequency = Field(default_factory=not_sent)
     final_period_amount: MoneyInput | None = None
+    custom_rents: CustomRents = Field(default_factory=list)
 
 
 class LeaseActivate(Input):
@@ -80,6 +96,16 @@ class LeaseTerminate(Input):
 
 class LeaseCancel(Input):
     reason: Reason
+
+
+class RentChange(Input):
+    start_date: Day = Field(description="First day of a payment period that hasn't started")
+    end_date: Day | None = Field(
+        default=None, description="Last day of a payment period. Until the end when left out"
+    )
+    amount: MoneyInput = Field(description="Per payment period")
+    agreed_on: Day = Field(description="When the tenant agreed")
+    note: ShortText | None = None
 
 
 class ContractRequest(Input):
@@ -125,6 +151,7 @@ class LeaseRef(Output):
 class LeaseWarning(StrEnum):
     ENDS_INSIDE_PROTECTED_PERIOD = "ENDS_INSIDE_PROTECTED_PERIOD"
     RENT_CHANGED_INSIDE_PROTECTED_PERIOD = "RENT_CHANGED_INSIDE_PROTECTED_PERIOD"
+    RENT_RISES_INSIDE_PROTECTED_PERIOD = "RENT_RISES_INSIDE_PROTECTED_PERIOD"
     REGISTRATION_NEEDED = "REGISTRATION_NEEDED"
     PAST_AGREED_END = "PAST_AGREED_END"
 
@@ -154,11 +181,32 @@ class LeaseTerms(Output):
     updated_at: datetime
 
 
+class CustomRentOut(Output):
+    start_date: date
+    end_date: date
+    amount: Money
+
+
+class RentChangeOut(Output):
+    start_date: date
+    end_date: date
+    until_end: bool = Field(description="It lasts as long as the lease")
+    amount: Money
+    agreed_on: date
+    note: str | None
+
+
 class LeaseOut(LeaseTerms):
     property: PropertyRef
     tenant: TenantRef
     renewal_lease_id: UUID | None
-    yearly_rent: Money
+    custom_rents: list[CustomRentOut]
+    rent_changes: list[RentChangeOut] = Field(description="In the order they were agreed")
+    current_rent_amount: Money = Field(description="Of today's period, or the nearest one")
+    next_period_start: date | None = Field(
+        description="The first day a rent change can start on. Null when there is none"
+    )
+    yearly_rent: Money | None = Field(description="Null when some periods have another rent")
     contract_document_id: UUID | None
     warnings: list[LeaseWarning]
 

@@ -61,7 +61,7 @@ export function ClosingActions({ lease, today }: Props) {
             action={endLease.bind(null, lease.id)}
             fields={confirmation}
             submit={t("end.submit")}
-            isDangerous
+            tone="danger"
           />
         </Closing>
       )}
@@ -75,7 +75,7 @@ export function ClosingActions({ lease, today }: Props) {
               ...confirmation,
             ]}
             submit={t("terminate.submit")}
-            isDangerous
+            tone="danger"
           />
         </Closing>
       )}
@@ -88,7 +88,7 @@ export function ClosingActions({ lease, today }: Props) {
             action={cancelLease.bind(null, lease.id)}
             fields={[reason]}
             submit={t("cancelLease.submit")}
-            isDangerous
+            tone="danger"
           />
         </Closing>
       )}

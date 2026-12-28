@@ -5,7 +5,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 from tests.db.conftest import AsWorld
-from tests.db.world import ALLOCATION, LEASE, PAYMENT, World
+from tests.db.world import ALLOCATION, CUSTOM_RENT, LEASE, PAYMENT, RENT_CHANGE, World
 
 Y2026 = (date(2026, 1, 1), date(2026, 12, 31))
 Y2027 = (date(2027, 1, 1), date(2027, 12, 31))
@@ -57,6 +57,49 @@ def test_lease_fields(world: AsWorld) -> None:
             await w.db.refused(constraint, sql, draft)
         seasonal = "UPDATE app.leases SET is_seasonal = true, protected_end_date = NULL"
         await w.db.run(seasonal + " WHERE id = $1", draft)
+
+    world(rule)
+
+
+def test_custom_rents(world: AsWorld) -> None:
+    async def rule(w: World) -> None:
+        draft, june, july = uuid4(), date(2026, 6, 1), date(2026, 7, 31)
+        await w.db.run(LEASE, *w.lease(draft, *Y2026, place=w.chalet, status="DRAFT"))
+        await w.db.refused("dates_in_order", CUSTOM_RENT, w.a, draft, july, june)
+        await w.db.run(CUSTOM_RENT, w.a, draft, june, july)
+        await w.db.refused("no_overlap", CUSTOM_RENT, w.a, draft, july, july)
+        await w.db.refused("row-level security", CUSTOM_RENT, w.a, w.lease_id, june, july)
+
+        # Fixed once the lease is active.
+        await w.db.run("UPDATE app.leases SET status = 'ACTIVE' WHERE id = $1", draft)
+        assert await w.db.run("DELETE FROM app.lease_custom_rents WHERE lease_id = $1", draft) == 0
+        change = "UPDATE app.lease_custom_rents SET amount = 1"
+        await w.db.refused("permission denied", change)
+
+    world(rule)
+
+
+def test_rent_changes(world: AsWorld) -> None:
+    async def rule(w: World) -> None:
+        june, july = date(2026, 6, 1), date(2026, 7, 31)
+        await w.db.refused("dates_in_order", RENT_CHANGE, w.a, w.lease_id, 1, july, june)
+        await w.db.run(RENT_CHANGE, w.a, w.lease_id, 1, june, july)
+        await w.db.refused("sequence_key", RENT_CHANGE, w.a, w.lease_id, 1, june, july)
+        for change in (
+            "UPDATE app.lease_rent_changes SET amount = 1",
+            "DELETE FROM app.lease_rent_changes",
+        ):
+            await w.db.refused("permission denied", change)
+        again = (
+            "INSERT INTO app.rent_charges (organization_id, lease_id, sequence, period_start,"
+            " period_end, due_date, amount, currency)"
+            " VALUES ($1, $2, 13, $3, $4, $3, 600, 'USD')"
+        )
+        june_end = date(2026, 6, 30)
+        await w.db.refused("one_per_period", again, w.a, w.lease_id, june, june_end)
+        draft = uuid4()
+        await w.db.run(LEASE, *w.lease(draft, *Y2026, place=w.chalet, status="DRAFT"))
+        await w.db.refused("row-level security", RENT_CHANGE, w.a, draft, 1, june, july)
 
     world(rule)
 

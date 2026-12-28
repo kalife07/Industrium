@@ -2,9 +2,11 @@
 
 DRAFT WORDING, until a Lebanese lawyer has approved it. It states only what the landlord entered
 and the laws the plan names. Never change the wording of a version that was already used: add a
-new file, so that each lease keeps the version it was made from.
+new file, so that each lease keeps the version it was made from. (The rents for some of the periods
+were added later: they appear only in leases that couldn't be entered before.)
 """
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -16,7 +18,7 @@ from app.models.enums import (
     Locale,
     PaymentFrequency,
 )
-from app.models.rentals import Lease, Property, Tenant
+from app.models.rentals import Lease, LeaseCustomRent, Property, Tenant
 from app.modules.leases.schedule import Period
 from app.pdf.markup import Html, html
 from app.pdf.names import CAZAS, ID_TYPES, PROPERTY_TYPES
@@ -43,6 +45,7 @@ class Contract:
     tenant: Tenant
     lessor: Lessor
     last_period: Period
+    custom_rents: Sequence[LeaseCustomRent] = ()
 
 
 @dataclass(frozen=True)
@@ -128,6 +131,19 @@ def _number(amount: Decimal, currency: Currency) -> str:
     return f"{amount:,.2f}" if currency is Currency.USD else f"{amount:,.0f}"
 
 
+def _custom_rents(
+    contract: Contract, intro: str, line: Callable[[Html, Html, Decimal], Html]
+) -> Html:
+    """One line for each, from its first to its last day."""
+    if not contract.custom_rents:
+        return Html("")
+    lines = [
+        line(_isolated(_day(rent.start_date)), _isolated(_day(rent.end_date)), rent.amount)
+        for rent in contract.custom_rents
+    ]
+    return html(t"<p>{intro}</p>{lines}")
+
+
 def _place(contract: Contract, language: Locale) -> Html:
     unit = contract.property
     parts = (unit.building, unit.neighborhood, unit.city, CAZAS[language][unit.caza])
@@ -176,6 +192,11 @@ def _french(contract: Contract, prevailing: Locale) -> list[Clause]:
         if lease.final_period_amount
         else ""
     )
+    custom = _custom_rents(
+        contract,
+        "Pour les périodes suivantes, le montant de chaque échéance est différent :",
+        lambda start, end, value: html(t"<p>Du {start} au {end} : <bdi>{amount(value)}</bdi>.</p>"),
+    )
     text = "arabe" if prevailing is Locale.AR else "français"
     return [
         Clause(
@@ -217,7 +238,7 @@ def _french(contract: Contract, prevailing: Locale) -> list[Clause]:
         Clause(
             "Loyer",
             html(t"""<p><bdi>{amount(lease.rent_amount)}</bdi> {every}, payable d’avance le premier
-              jour de chaque période.</p>{final}"""),
+              jour de chaque période.</p>{custom}{final}"""),
         ),
         Clause("Conditions particulières", LINES),
         Clause(
@@ -261,6 +282,13 @@ def _english(contract: Contract, prevailing: Locale) -> list[Clause]:
         if lease.final_period_amount
         else ""
     )
+    custom = _custom_rents(
+        contract,
+        "For the following periods, the amount of each payment is different:",
+        lambda start, end, value: html(
+            t"<p>From {start} to {end}: <bdi>{amount(value)}</bdi>.</p>"
+        ),
+    )
     text = "Arabic" if prevailing is Locale.AR else "English"
     return [
         Clause(
@@ -300,7 +328,7 @@ def _english(contract: Contract, prevailing: Locale) -> list[Clause]:
         Clause(
             "Rent",
             html(t"""<p><bdi>{amount(lease.rent_amount)}</bdi> {every}, payable in advance on the
-              first day of each period.</p>{final}"""),
+              first day of each period.</p>{custom}{final}"""),
         ),
         Clause("Special terms", LINES),
         Clause(
@@ -344,6 +372,11 @@ def _arabic(contract: Contract, prevailing: Locale, other: Locale) -> list[Claus
         if lease.final_period_amount
         else ""
     )
+    custom = _custom_rents(
+        contract,
+        "يختلف مبلغ كل دفعة خلال الفترات التالية:",
+        lambda start, end, value: html(t"<p>من {start} إلى {end}: {amount(value)}.</p>"),
+    )
     other_name = "الفرنسية" if other is Locale.FR else "الإنكليزية"
     other_text = "الفرنسي" if other is Locale.FR else "الإنكليزي"
     text = "العربي" if prevailing is Locale.AR else other_text
@@ -385,7 +418,7 @@ def _arabic(contract: Contract, prevailing: Locale, other: Locale) -> list[Claus
         Clause(
             "بدل الإيجار",
             html(t"""<p>{amount(lease.rent_amount)} {every}، يُدفع مسبقًا في اليوم الأول من كل
-              فترة.</p>{final}"""),
+              فترة.</p>{custom}{final}"""),
         ),
         Clause("شروط خاصة", LINES),
         Clause(

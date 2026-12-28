@@ -1,5 +1,7 @@
 import { useId } from "react";
 
+import { LAST_DATE } from "@/lib/dates";
+
 export type Field = {
   name: string;
   label: string;
@@ -96,6 +98,7 @@ export function FormField({
           type={type === "decimal" || type === "integer" ? "text" : type}
           inputMode={type === "decimal" || type === "integer" ? KEYBOARD[type] : undefined}
           autoComplete={autoComplete}
+          max={type === "date" ? LAST_DATE : undefined}
           list={suggestions?.length ? `${id}-list` : undefined}
           dir={LEFT_TO_RIGHT.includes(type) ? "ltr" : "auto"}
           defaultValue={value}

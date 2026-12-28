@@ -22,6 +22,9 @@ export default async function RenewLeasePage({ params }: PageProps<"/[locale]/le
         {t("cancel")}
       </Link>
       <PageTitle title={t("renew.title")} intro={t("renew.intro")} />
+      {lease.customRents.length > 0 && (
+        <p className="rounded-xl bg-amber-100 p-5 text-amber-950">{t("customRents.notCopied")}</p>
+      )}
       <RenewalForm lease={lease} />
     </div>
   );

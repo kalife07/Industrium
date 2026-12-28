@@ -410,7 +410,7 @@ Stop for approval after each one.
 | 4. First code | Models, first migration, RLS, seed, login, then the dashboard. Adds the `database` and `e2e` CI jobs | Approved on 28 December 2026 |
 | 5a. Properties | Includes document upload for title deeds and photos. The list shows a building with several units as one entry, which opens its units | Approved on 28 December 2026 |
 | 5b. Tenants | Profiles, ID documents with access logging. A tenant who never had a lease can be deleted; one who has can be archived, which hides them from the list and keeps their leases and receipts | Approved on 28 December 2026 |
-| 5c. Leases | Schedules, protected dates, bilingual contract PDF. The daily job, which also deletes uploads that were never finished. An archived tenant is restored before getting a new lease | Arabic PDF checked by eye. CI is green and screens are checked, for this and every step below |
+| 5c. Leases | Schedules, another rent for some periods, rent changes on an active lease, protected dates, bilingual contract PDF. The daily job, which also deletes uploads that were never finished. An archived tenant is restored before getting a new lease | Arabic PDF checked by eye. CI is green and screens are checked, for this and every step below |
 | 5d. Payments | Exchange rates, allocation, receipts | 20 simultaneous payments give 20 consecutive receipt numbers |
 | Launch 1. Private test version | The app online with fictional data only (section 12) | You can sign in and record a payment from your phone |
 | 5e. Expenses | Categories, who bears the cost | |
@@ -460,6 +460,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 
 - Does the three-year minimum apply to offices and retail in the same way?
 - Does renewing a one-year lease continue the original three years or start a new period?
+- Can a lease fix higher rents for later periods inside the three protected years, if the tenant signs it?
 - When can a tenant leave early, and with what notice?
 - Stamp duty and municipal registration: rates, deadlines, and who pays?
 - Can a landlord refuse LBP for rent set in USD, and which rate applies?

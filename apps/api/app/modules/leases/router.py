@@ -23,6 +23,7 @@ from app.modules.leases.schemas import (
     LeaseRenew,
     LeaseTerminate,
     LeaseUpdate,
+    RentChange,
     RentChargeList,
     ScheduleFilters,
     SchedulePreview,
@@ -99,6 +100,20 @@ async def renew_lease(
 ) -> LeaseOut:
     """Returns the new draft. The old lease stays as it is until the new one starts."""
     return await service.renew(session, request, landlord, lease_id, data, today)
+
+
+@router.post("/{lease_id}/change-rent")
+async def change_lease_rent(
+    lease_id: UUID,
+    data: RentChange,
+    landlord: Landlord,
+    session: Session,
+    request: Request,
+    today: Today,
+) -> LeaseOut:
+    """For an active lease, when the tenant agreed. Only periods that haven't started or been
+    paid."""
+    return await service.change_rent(session, request, landlord, lease_id, data, today)
 
 
 @router.post("/{lease_id}/end")

@@ -82,11 +82,18 @@ export async function LeaseForm({
 export async function RenewalForm({ lease }: { lease: Lease }) {
   const t = await getTranslations("leases");
   const { rentAmount, currency, paymentFrequency } = toValues(lease);
+  // A rent that was changed until the end is the one to go on with.
+  const changed = lease.rentChanges.findLast((change) => change.untilEnd)?.amount;
   return (
     <ActionForm
       action={renewLease.bind(null, lease.id)}
       submit={t("renew.submit")}
-      values={{ startDate: nextDay(lease.endDate), rentAmount, currency, paymentFrequency }}
+      values={{
+        startDate: nextDay(lease.endDate),
+        rentAmount: changed ? withoutZeros(changed) : rentAmount,
+        currency,
+        paymentFrequency,
+      }}
       groups={await termGroups()}
     />
   );

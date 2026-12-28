@@ -135,3 +135,33 @@ class Lease(OrganizationRecord):
     prevailing_language: Mapped[Locale | None] = mapped_column(enum(Locale))
     ended_by_renewal: Mapped[bool] = mapped_column(server_default="false")
     """The app closed it when the renewal started. Cancelling that renewal opens it again."""
+
+
+class LeaseCustomRent(OrganizationRecord):
+    """Replaces the lease's rent in whole payment periods, in the lease's currency.
+
+    The database also refuses two for the same day, and changes once the lease isn't a draft.
+    """
+
+    __tablename__ = "lease_custom_rents"
+    __table_args__ = (same_organization("leases", "lease_id"),)
+
+    lease_id: Mapped[UUID]
+    start_date: Mapped[date]
+    end_date: Mapped[date]
+    amount: Mapped[Decimal]
+
+
+class LeaseRentChange(OrganizationRecord):
+    """Another rent, agreed while the lease was active. The latest one counts for a period."""
+
+    __tablename__ = "lease_rent_changes"
+    __table_args__ = (unique("lease_id", "sequence"), same_organization("leases", "lease_id"))
+
+    lease_id: Mapped[UUID]
+    sequence: Mapped[int] = mapped_column(SmallInteger)
+    start_date: Mapped[date]
+    end_date: Mapped[date]
+    amount: Mapped[Decimal]
+    agreed_on: Mapped[date]
+    note: Mapped[str | None]

@@ -12,14 +12,19 @@ from app.models import AuditLog, Base
 
 
 def apply_changes(
-    row: Base, data: Input, *, secret: Collection[str] = frozenset()
+    row: Base,
+    data: Input,
+    *,
+    secret: Collection[str] = frozenset(),
+    skip: Collection[str] = frozenset(),
 ) -> dict[str, Any]:
     """Sets the fields that were sent and are different. Returns before and after, for the log.
 
     Of a `secret` field, such as an ID number, the log only learns that it changed.
+    What isn't a column of this row is in `skip`.
     """
     changes = {}
-    for field, value in data.model_dump(exclude_unset=True).items():
+    for field, value in data.model_dump(exclude_unset=True, exclude=set(skip)).items():
         before = getattr(row, field)
         if before != value:
             setattr(row, field, value)

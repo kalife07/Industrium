@@ -14,7 +14,7 @@ export function DeleteDocument({ id, name }: { id: string; name: string }) {
         <ActionForm
           action={deleteDocument.bind(null, id)}
           submit={t("deleteConfirm")}
-          isDangerous
+          tone="danger"
         />
       </div>
     </details>

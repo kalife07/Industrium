@@ -23,6 +23,7 @@ from app.models import (
     ExchangeRate,
     Expense,
     Lease,
+    LeaseCustomRent,
     Organization,
     Payment,
     PaymentAllocation,
@@ -336,10 +337,10 @@ class Demo:
         a3.status = PropertyStatus.VACANT
 
         # Not signed yet: a draft to preview, print and activate.
-        future = add_months(self.month, 1)
-        self.rows.append(
+        future, unsigned = add_months(self.month, 1), uuid4()
+        self.rows += [
             Lease(
-                id=uuid4(),
+                id=unsigned,
                 organization_id=self.organization,
                 property_id=free.id,
                 tenant_id=self.tenant("Rami Example", "+96170000011").id,
@@ -349,8 +350,15 @@ class Demo:
                 rent_amount=Decimal(700),
                 currency=Currency.USD,
                 payment_frequency=PaymentFrequency.QUARTERLY,
-            )
-        )
+            ),
+            LeaseCustomRent(
+                organization_id=self.organization,
+                lease_id=unsigned,
+                start_date=add_months(future, 6),
+                end_date=add_months(future, 9) - ONE_DAY,
+                amount=Decimal(900),
+            ),
+        ]
 
         # No lease yet, so can still be deleted.
         self.tenant("Nadine Example", "+96170000010")

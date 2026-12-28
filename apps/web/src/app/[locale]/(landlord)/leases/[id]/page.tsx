@@ -5,8 +5,10 @@ import { Money } from "@/components/dashboard/money";
 import { SignedLeases } from "@/components/documents/lease-documents";
 import { Activate, ClosingActions } from "@/components/leases/actions";
 import { Contract } from "@/components/leases/contract";
+import { CustomRentList, CustomRents } from "@/components/leases/custom-rents";
 import { Dates } from "@/components/leases/dates";
 import { Rent } from "@/components/leases/list";
+import { RentChanges } from "@/components/leases/rent-changes";
 import { PlannedSchedule, Schedule } from "@/components/leases/schedule";
 import { LeaseStatusBadge } from "@/components/leases/status-badge";
 import { Parts, PropertyName } from "@/components/properties/place";
@@ -97,6 +99,12 @@ export default async function LeasePage({
             facts={[
               [t("groups.rent"), <Rent key="rent" lease={lease} />],
               [
+                t("fields.currentRentAmount"),
+                !isDraft && lease.currentRentAmount !== lease.rentAmount && (
+                  <Money amount={lease.currentRentAmount} currency={lease.currency} />
+                ),
+              ],
+              [
                 t("fields.finalPeriodAmount"),
                 lease.finalPeriodAmount && (
                   <Money amount={lease.finalPeriodAmount} currency={lease.currency} />
@@ -104,7 +112,7 @@ export default async function LeasePage({
               ],
               [
                 t("fields.yearlyRent"),
-                <Money key="yearly" amount={lease.yearlyRent} currency={lease.currency} />,
+                lease.yearlyRent && <Money amount={lease.yearlyRent} currency={lease.currency} />,
               ],
               [t("fields.isSeasonal"), t(lease.isSeasonal ? "seasonal.yes" : "seasonal.no")],
               [t("fields.protectedEndDate"), protectedEndDate && formatDate(protectedEndDate)],
@@ -114,7 +122,19 @@ export default async function LeasePage({
               [t("renew.next"), otherLease(lease.renewalLeaseId, t("open"))],
             ]}
           />
+          {!isDraft && lease.customRents.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <h3 className="font-medium">{t("customRents.title")}</h3>
+              <CustomRentList lease={lease} />
+            </div>
+          )}
         </Block>
+        {isDraft && (
+          <Suspense fallback={<Loading height="h-40" label={t("loading")} />}>
+            <CustomRents lease={lease} />
+          </Suspense>
+        )}
+        <RentChanges lease={lease} />
         <Contract lease={lease} />
         {isDraft && <Activate lease={lease} today={today} />}
         {lease.status !== "CANCELLED" && (

@@ -5,7 +5,9 @@ import { useActionState, useEffect, useRef } from "react";
 import type { FormAction } from "@/lib/form";
 
 import { type Field, FormField } from "./field";
-import { buttonStyle, cardStyle, dangerButtonStyle } from "./styles";
+import { buttonStyle, cardStyle, dangerButtonStyle, quietButtonStyle } from "./styles";
+
+const TONES = { main: buttonStyle, danger: dangerButtonStyle, quiet: quietButtonStyle };
 
 export type FieldGroup = { title: string; fields: Field[] };
 
@@ -16,7 +18,7 @@ export function ActionForm({
   groups = [],
   values = {},
   submit,
-  isDangerous = false,
+  tone = "main",
 }: {
   action: FormAction;
   fields?: Field[];
@@ -24,7 +26,7 @@ export function ActionForm({
   /** What the form starts with. */
   values?: Record<string, string>;
   submit: string;
-  isDangerous?: boolean;
+  tone?: keyof typeof TONES;
 }) {
   const [state, formAction, isPending] = useActionState(action, {});
   const form = useRef<HTMLFormElement>(null);
@@ -63,12 +65,7 @@ export function ActionForm({
           <div className="clear-both grid gap-5 sm:grid-cols-2">{grouped.map(show)}</div>
         </fieldset>
       ))}
-      <button
-        type="submit"
-        disabled={isPending}
-        aria-busy={isPending}
-        className={isDangerous ? dangerButtonStyle : buttonStyle}
-      >
+      <button type="submit" disabled={isPending} aria-busy={isPending} className={TONES[tone]}>
         {submit}
       </button>
     </form>

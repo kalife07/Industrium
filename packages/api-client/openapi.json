@@ -1820,6 +1820,65 @@
         }
       }
     },
+    "/api/v1/leases/{lease_id}/change-rent": {
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Change Lease Rent",
+        "description": "For an active lease, when the tenant agreed. Only periods that haven't started or been\npaid.",
+        "operationId": "change_lease_rent",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/leases/{lease_id}/end": {
       "post": {
         "tags": [
@@ -2766,6 +2825,66 @@
         ],
         "title": "CurrentRate"
       },
+      "CustomRent": {
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+            "title": "Amount",
+            "description": "Per payment period",
+            "examples": [
+              "500.00"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "startDate",
+          "endDate",
+          "amount"
+        ],
+        "title": "CustomRent",
+        "description": "Another rent for some whole payment periods: from the first day of one to the last day of\nthe same or a later one."
+      },
+      "CustomRentOut": {
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "500.00"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "startDate",
+          "endDate",
+          "amount"
+        ],
+        "title": "CustomRentOut"
+      },
       "DocumentList": {
         "properties": {
           "data": {
@@ -3264,6 +3383,14 @@
               }
             ],
             "title": "Finalperiodamount"
+          },
+          "customRents": {
+            "items": {
+              "$ref": "#/components/schemas/CustomRent"
+            },
+            "type": "array",
+            "maxItems": 120,
+            "title": "Customrents"
           }
         },
         "additionalProperties": false,
@@ -3480,12 +3607,56 @@
             ],
             "title": "Renewalleaseid"
           },
-          "yearlyRent": {
+          "customRents": {
+            "items": {
+              "$ref": "#/components/schemas/CustomRentOut"
+            },
+            "type": "array",
+            "title": "Customrents"
+          },
+          "rentChanges": {
+            "items": {
+              "$ref": "#/components/schemas/RentChangeOut"
+            },
+            "type": "array",
+            "title": "Rentchanges",
+            "description": "In the order they were agreed"
+          },
+          "currentRentAmount": {
             "type": "string",
-            "title": "Yearlyrent",
+            "title": "Currentrentamount",
+            "description": "Of today's period, or the nearest one",
             "examples": [
               "500.00"
             ]
+          },
+          "nextPeriodStart": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextperiodstart",
+            "description": "The first day a rent change can start on. Null when there is none"
+          },
+          "yearlyRent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearlyrent",
+            "description": "Null when some periods have another rent"
           },
           "contractDocumentId": {
             "anyOf": [
@@ -3532,6 +3703,10 @@
           "property",
           "tenant",
           "renewalLeaseId",
+          "customRents",
+          "rentChanges",
+          "currentRentAmount",
+          "nextPeriodStart",
           "yearlyRent",
           "contractDocumentId",
           "warnings"
@@ -3605,6 +3780,14 @@
               }
             ],
             "title": "Finalperiodamount"
+          },
+          "customRents": {
+            "items": {
+              "$ref": "#/components/schemas/CustomRent"
+            },
+            "type": "array",
+            "maxItems": 120,
+            "title": "Customrents"
           }
         },
         "additionalProperties": false,
@@ -3614,7 +3797,7 @@
           "rentAmount"
         ],
         "title": "LeaseRenew",
-        "description": "What is left out is copied from the old lease, except a shorter last period's amount."
+        "description": "What is left out is copied from the old lease, except amounts for only some of its\nperiods."
       },
       "LeaseStatus": {
         "type": "string",
@@ -3720,6 +3903,15 @@
               }
             ],
             "title": "Finalperiodamount"
+          },
+          "customRents": {
+            "items": {
+              "$ref": "#/components/schemas/CustomRent"
+            },
+            "type": "array",
+            "maxItems": 120,
+            "title": "Customrents",
+            "description": "Replaces them all"
           }
         },
         "additionalProperties": false,
@@ -3731,6 +3923,7 @@
         "enum": [
           "ENDS_INSIDE_PROTECTED_PERIOD",
           "RENT_CHANGED_INSIDE_PROTECTED_PERIOD",
+          "RENT_RISES_INSIDE_PROTECTED_PERIOD",
           "REGISTRATION_NEEDED",
           "PAST_AGREED_END"
         ],
@@ -5060,6 +5253,117 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PropertyUpdate"
+      },
+      "RentChange": {
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate",
+            "description": "First day of a payment period that hasn't started"
+          },
+          "endDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enddate",
+            "description": "Last day of a payment period. Until the end when left out"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+            "title": "Amount",
+            "description": "Per payment period",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "agreedOn": {
+            "type": "string",
+            "format": "date",
+            "title": "Agreedon",
+            "description": "When the tenant agreed"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "startDate",
+          "amount",
+          "agreedOn"
+        ],
+        "title": "RentChange"
+      },
+      "RentChangeOut": {
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "untilEnd": {
+            "type": "boolean",
+            "title": "Untilend",
+            "description": "It lasts as long as the lease"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "agreedOn": {
+            "type": "string",
+            "format": "date",
+            "title": "Agreedon"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "startDate",
+          "endDate",
+          "untilEnd",
+          "amount",
+          "agreedOn",
+          "note"
+        ],
+        "title": "RentChangeOut"
       },
       "RentChargeList": {
         "properties": {

@@ -429,6 +429,7 @@
       "isSeasonal": "Type de bail",
       "signedOn": "Signé le",
       "rentAmount": "Loyer par échéance",
+      "currentRentAmount": "Loyer actuel",
       "currency": "Devise",
       "paymentFrequency": "Paiement",
       "finalPeriodAmount": "Dernière échéance, si plus courte",
@@ -458,8 +459,41 @@
     "warnings": {
       "ENDS_INSIDE_PROTECTED_PERIOD": "Ce bail se termine alors que le locataire est encore protégé : il peut rester jusqu’au <n>{date}</n>.",
       "RENT_CHANGED_INSIDE_PROTECTED_PERIOD": "Le loyer augmente ou change de devise alors que le locataire est encore protégé. Son accord est nécessaire.",
+      "RENT_RISES_INSIDE_PROTECTED_PERIOD": "Le loyer augmente alors que le locataire est encore protégé. Son accord est nécessaire.",
       "REGISTRATION_NEEDED": "Ce bail dure plus de trois ans. Il doit être inscrit au registre foncier pour être opposable à un nouveau propriétaire ou à d’autres tiers.",
       "PAST_AGREED_END": "La fin convenue est dépassée, mais le bail est encore actif. Renouvelez-le ou terminez-le."
+    },
+    "customRents": {
+      "title": "Loyers différents",
+      "text": "Le loyer est de {amount} par échéance. Fixez un autre montant pour certaines périodes, par exemple une saison ou la deuxième année.",
+      "open": "Ajouter un loyer différent",
+      "from": "Du",
+      "fromHint": "Le premier jour d’une période de paiement, par exemple le {date}",
+      "until": "Au",
+      "untilHint": "Le dernier jour d’une période de paiement, par exemple le {date}",
+      "amount": "Loyer par échéance pendant ces périodes",
+      "submit": "Ajouter ce loyer",
+      "remove": "Retirer",
+      "varies": "autres montants par moments",
+      "notCopied": "Les loyers différents du bail en cours ne sont pas copiés. Ajoutez-les à nouveau dans le nouveau brouillon."
+    },
+    "rentChange": {
+      "title": "Changements de loyer",
+      "text": "Si vous convenez d’un autre loyer avec le locataire, saisissez-le ici. Il s’applique aux périodes de paiement qui n’ont pas commencé et ne sont pas encore payées.",
+      "paper": "Conservez l’accord signé avec le bail signé.",
+      "open": "Changer le loyer",
+      "from": "Du",
+      "fromHint": "Le premier jour d’une période de paiement",
+      "until": "Au",
+      "untilHint": "Le dernier jour d’une période de paiement. Laissez vide pour le garder jusqu’à la fin du bail",
+      "amount": "Nouveau loyer par échéance",
+      "agreedOn": "Convenu avec le locataire le",
+      "note": "Note",
+      "noteHint": "Facultatif, par exemple la raison du changement",
+      "shortLast": "La dernière période, plus courte, garde son propre montant.",
+      "submit": "Enregistrer le nouveau loyer",
+      "untilEnd": "Du {date} jusqu’à la fin",
+      "agreed": "Convenu le {date}"
     },
     "contract": {
       "title": "Contrat",
@@ -477,7 +511,7 @@
     },
     "activate": {
       "title": "Activation",
-      "text": "À faire une fois le bail signé par les deux parties. Les loyers ci-dessous deviennent dus et les conditions ne peuvent plus être modifiées.",
+      "text": "À faire une fois le bail signé par les deux parties. Les loyers ci-dessous deviennent dus. Ensuite, seul le loyer des périodes suivantes peut encore être modifié.",
       "submit": "Activer le bail"
     },
     "schedule": {
@@ -542,7 +576,16 @@
       "payments": "Des paiements sont enregistrés pour ce bail : il ne peut pas être annulé. Résiliez-le plutôt",
       "confirm": "Cochez cette case pour confirmer",
       "changed": "Le bail a changé entre-temps. Actualisez la page",
-      "gone": "Ce bail, ce bien ou ce locataire n’existe plus"
+      "gone": "Ce bail, ce bien ou ce locataire n’existe plus",
+      "rentsDontFit": "Les loyers différents ne correspondent plus à ces dates, à cette devise ou à cette fréquence. Retirez-les sur la page du bail, faites ce changement, puis ajoutez-les à nouveau",
+      "rentsOverlap": "Certaines de ces périodes ont déjà un loyer différent",
+      "rentUntilBeforeFrom": "Cette période ne peut pas précéder la première",
+      "notPeriodStart": "Aucune période de paiement ne commence ce jour-là. Au plus proche : {dates}",
+      "notPeriodEnd": "Aucune période de paiement ne se termine ce jour-là. Au plus proche : {dates}",
+      "periodStarted": "Cette période de paiement a déjà commencé. Choisissez-en une plus tardive",
+      "rentPaid": "Le loyer de la période du {date} est déjà payé, même en partie, ou a été réglé auparavant. Laissez cette période de côté",
+      "rentUnchanged": "C’est déjà le loyer de ces périodes",
+      "beforeSignature": "Cette date précède la signature du bail"
     }
   },
   "documents": {

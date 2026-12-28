@@ -429,6 +429,7 @@
       "isSeasonal": "Kind of lease",
       "signedOn": "Signed on",
       "rentAmount": "Rent per payment",
+      "currentRentAmount": "Rent now",
       "currency": "Currency",
       "paymentFrequency": "Paid",
       "finalPeriodAmount": "Last payment, if shorter",
@@ -458,8 +459,41 @@
     "warnings": {
       "ENDS_INSIDE_PROTECTED_PERIOD": "This lease ends while the tenant is still protected: they may stay until <n>{date}</n>.",
       "RENT_CHANGED_INSIDE_PROTECTED_PERIOD": "The rent goes up or changes currency while the tenant is still protected. That needs their agreement.",
+      "RENT_RISES_INSIDE_PROTECTED_PERIOD": "The rent goes up while the tenant is still protected. That needs their agreement.",
       "REGISTRATION_NEEDED": "This lease is longer than three years. It must be registered in the real estate registry to count for a new owner or other third parties.",
       "PAST_AGREED_END": "The agreed end has passed, but the lease is still active. Renew it or end it."
+    },
+    "customRents": {
+      "title": "Different rents",
+      "text": "The rent is {amount} per payment. Set another amount for some of the periods, such as a season or the second year.",
+      "open": "Add a different rent",
+      "from": "From",
+      "fromHint": "The first day of a payment period, such as {date}",
+      "until": "Until",
+      "untilHint": "The last day of a payment period, such as {date}",
+      "amount": "Rent per payment in these periods",
+      "submit": "Add this rent",
+      "remove": "Remove",
+      "varies": "other amounts at times",
+      "notCopied": "The different rents of the current lease aren't copied. Add them again on the new draft."
+    },
+    "rentChange": {
+      "title": "Rent changes",
+      "text": "If you and the tenant agree on another rent, enter it here. It applies to payment periods that haven't started and aren't paid yet.",
+      "paper": "Keep the signed agreement with the signed lease.",
+      "open": "Change the rent",
+      "from": "From",
+      "fromHint": "The first day of a payment period",
+      "until": "Until",
+      "untilHint": "The last day of a payment period. Leave empty to keep it until the end of the lease",
+      "amount": "New rent per payment",
+      "agreedOn": "Agreed with the tenant on",
+      "note": "Note",
+      "noteHint": "Optional, such as why it changed",
+      "shortLast": "The shorter last period keeps its own amount.",
+      "submit": "Save the new rent",
+      "untilEnd": "From {date} until the end",
+      "agreed": "Agreed on {date}"
     },
     "contract": {
       "title": "Contract",
@@ -477,7 +511,7 @@
     },
     "activate": {
       "title": "Activate",
-      "text": "Do this once both have signed. The rent below becomes due, and the terms can't be changed any more.",
+      "text": "Do this once both have signed. The rent below becomes due. After that, only the rent of later periods can still be changed.",
       "submit": "Activate the lease"
     },
     "schedule": {
@@ -542,7 +576,16 @@
       "payments": "Payments are recorded for this lease, so it can't be cancelled. End it early instead",
       "confirm": "Tick this box to confirm",
       "changed": "The lease has changed in the meantime. Reload the page",
-      "gone": "This lease, property or tenant no longer exists"
+      "gone": "This lease, property or tenant no longer exists",
+      "rentsDontFit": "The different rents no longer fit these dates, this currency or this frequency. Remove them on the page of the lease, make this change, then add them again",
+      "rentsOverlap": "Some of these periods already have a different rent",
+      "rentUntilBeforeFrom": "This must not come before the first period",
+      "notPeriodStart": "No payment period starts on this day. Nearest: {dates}",
+      "notPeriodEnd": "No payment period ends on this day. Nearest: {dates}",
+      "periodStarted": "This payment period has already started. Choose a later one",
+      "rentPaid": "The rent of the period from {date} is already paid, even in part, or was settled before. Leave that period out",
+      "rentUnchanged": "This is already the rent for these periods",
+      "beforeSignature": "This is before the lease was signed"
     }
   },
   "documents": {

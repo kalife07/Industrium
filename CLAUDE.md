@@ -62,6 +62,7 @@ apps/
       (auth)/  (landlord)/  (tenant)/  (admin)/
     src/components/       # ui/ = primitives; one folder per feature
     src/lib/              # API client, Supabase server client, formatting
+    src/assets/           # the original logo; the icons in src/app and public are made from it
     messages/             # ar.json, fr.json, en.json
     e2e/
   api/                    # FastAPI

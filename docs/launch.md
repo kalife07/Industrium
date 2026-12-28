@@ -102,22 +102,24 @@ Vercel's guide only promises this waiting for your own domain names, not for the
 
    With Vercel Pro, claim the free domain in Vercel first, then use Resend: it gives you the records to add on the domain's page in Vercel.
 
+   **Without a domain, a Gmail account also works for the test:** server `smtp.gmail.com`, login and sender the Gmail address, and as the password an [app password](https://myaccount.google.com/apppasswords), which needs 2-Step Verification. Prefer a separate Gmail account, because Supabase stores a password to it.
+
    With Brevo, add your own email as a sender first, and switch off link tracking if it is offered: confirmation links must not pass through another site.
-2. In Supabase, open your account's [access tokens](https://supabase.com/dashboard/account/tokens) and create one.
+2. In Supabase, open your account's [access tokens](https://supabase.com/dashboard/account/tokens) and create one for this project only, with **Read and write** on **Auth config** and **Project settings**, and the shortest expiry.
 3. Run this. It asks for the address of the web app, the email details and the token, and saves none of them on your computer:
 
    ```bash
    pnpm online sign-in
    ```
 
-4. Delete the access token in Supabase. It opens your whole account.
+4. Delete the access token in Supabase. It can change, and even delete, the project.
 
 This also copies the email texts and password rules, and makes Supabase count sign-in attempts per visitor.
 
 ## 6. Try it on your phone
 
 1. Open the address, create an account and confirm it from the email.
-2. **Stop at "Let's set up your account"** and fill the account with fictional data instead, from your computer:
+2. **Stop at "Let's set up your account"** (if you already filled it in, sign up again with `+demo` before the `@` of your address) and fill the account with fictional data instead, from your computer:
 
    ```bash
    pnpm online demo

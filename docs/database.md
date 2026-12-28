@@ -580,7 +580,7 @@ The first admin is created by hand on the database. **Scheduled jobs** list the 
 
 ## 9. What was tested
 
-The tests ran on a throwaway container with Supabase's Postgres 17.11 image. The `btree_gist` extension needed for the overlap rule is available there. Creating the `app_api` role and signing in through the hosted connection pooler still has to be tried on the real Supabase project: `pnpm online check` does it in Launch 1.
+The tests ran on a throwaway container with Supabase's Postgres 17.11 image. The `btree_gist` extension needed for the overlap rule is available there. Creating the `app_api` role and signing in through the hosted connection pooler also work on the real Supabase project (`pnpm online check`, 28 December 2026).
 
 | Area | Checked |
 |---|---|

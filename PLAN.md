@@ -442,7 +442,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 
 | Question | Default | Needed by |
 |---|---|---|
-| Hosting and email sender? | Hosting: Vercel in Frankfurt (you chose it, 28 December 2026), next to a free Supabase project. Still open: the plan (Pro at $20 a month, or Hobby) and the email sender. See [docs/launch.md](docs/launch.md) | Launch 1 |
+| Hosting and email sender? | Hosting: Vercel in Frankfurt (you chose it, 28 December 2026), next to a free Supabase project. For the test: Vercel's free Hobby plan, and a Gmail account that sends the emails. Launch 2 needs a paid plan and an own domain. See [docs/launch.md](docs/launch.md) | Launch 1 |
 | Should tenants see their three-year protected end date in the portal? | No, until a lawyer confirms how it applies | Phase 5g |
 | Do tenants need phone login instead of email? | Email login; the invitation link can be sent by WhatsApp | Phase 5g |
 
@@ -485,7 +485,7 @@ Until Launch 1, everything runs on your computer and nothing is online.
 | Pass on each visitor's own address at sign-in, so Supabase's limits apply per person | Me |
 | Deploy from `main` once `ci-ok` is green | Me |
 
-Not tried yet on a hosted Supabase project: the `app_api` role, sign-in through the connection pooler, and file storage. That is a main reason for having a test version. `pnpm online check` tries each of them.
+Tried online on 28 December 2026: the `app_api` role through the connection pooler, file storage, sign-up with its email, visitor addresses, and recording a payment with its receipt from a phone. `pnpm online check` repeats the technical part.
 
 **Launch 2: real launch, after phase 5h.** Real people's data goes in only when all of this is done:
 
@@ -496,6 +496,7 @@ Not tried yet on a hosted Supabase project: the `app_api` role, sign-in through 
 - Someone is told when the app is down or returns errors.
 - A native reader has checked the Arabic and French texts.
 - The app is on a paid Vercel plan. Its free plan doesn't allow commercial use.
+- Emails come from an address on our own domain, through an email service instead of Gmail.
 - Vercel's Services, containers and schedules, in beta in December 2026, have been checked again.
 - The API has at least 1 GB of memory (Vercel gives 2 GB), so two large scans at the same time can't stop it.
 - The API's container image gets regular security updates.

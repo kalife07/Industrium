@@ -3,7 +3,7 @@ export function Facts({
   facts,
   empty,
 }: {
-  facts: [label: string, value: string | null | undefined][];
+  facts: [label: string, value: React.ReactNode][];
   empty?: string;
 }) {
   const known = facts.filter(([, value]) => value);

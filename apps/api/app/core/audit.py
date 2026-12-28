@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -10,14 +11,20 @@ from app.core.schemas import Input
 from app.models import AuditLog, Base
 
 
-def apply_changes(row: Base, data: Input) -> dict[str, Any]:
-    """Sets the fields that were sent and are different. Returns before and after, for the log."""
+def apply_changes(
+    row: Base, data: Input, *, secret: Collection[str] = frozenset()
+) -> dict[str, Any]:
+    """Sets the fields that were sent and are different. Returns before and after, for the log.
+
+    Of a `secret` field, such as an ID number, the log only learns that it changed.
+    """
     changes = {}
     for field, value in data.model_dump(exclude_unset=True).items():
         before = getattr(row, field)
         if before != value:
             setattr(row, field, value)
-            changes[field] = to_jsonable_python({"from": before, "to": value})
+            shown = {"changed": True} if field in secret else {"from": before, "to": value}
+            changes[field] = to_jsonable_python(shown)
     return changes
 
 

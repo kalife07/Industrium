@@ -157,10 +157,13 @@ All for landlords.
 
 | Endpoint | Does | Errors |
 |---|---|---|
-| `GET /tenants` | Filter: `q` (name, phone). A to Z | |
+| `GET /tenants` | Filters: `q` (name, phone), `archived`. A to Z. Archived tenants are left out; `archived=true` lists only them | |
 | `POST /tenants` | Creates a profile | |
-| `GET /tenants/:id` | Adds `balances` | |
+| `GET /tenants/:id` | Adds `hasLeases` and `balances` | |
 | `PATCH /tenants/:id` | | |
+| `DELETE /tenants/:id` | Deletes a tenant who never had a lease, with the copies of their ID and any invitation. 204 | `TENANT_IN_USE` |
+| `POST /tenants/:id/archive` | Hides the tenant from the list. Their leases and receipts are kept | `TENANT_HAS_ACTIVE_LEASE` |
+| `POST /tenants/:id/restore` | Shows the tenant in the list again | |
 | `POST /tenants/:id/invitation` | Returns `url` and `expiresAt`. The link is shown once, lasts 7 days and replaces any earlier one. 201 | `TENANT_ALREADY_LINKED` |
 | `DELETE /tenants/:id/invitation` | Revokes the open invitation. 204 | `NOT_FOUND` if there is none |
 | `DELETE /tenants/:id/portal-access` | Unlinks the login. The tenant can be invited again. 204 | `TENANT_NOT_LINKED` |
@@ -172,18 +175,16 @@ All for landlords.
 | `fullNameAr`, `email`, `nationality` | optional | optional | |
 | `idDocumentType`, `idDocumentNumber` | optional | optional | Sent together. In lists the number is masked: `"•••1234"` |
 | `emergencyContactName`, `emergencyContactPhone` | optional | optional | |
+| `archivedAt` | — | — | `null` unless archived |
+| `currentLeases` | — | — | Active leases that have started: `id`, `endDate` and `property` (`id`, `type`, `reference`, `building`, `city`) |
+| `hasLeases` | — | — | Only for one tenant, not in lists |
 | `portalStatus` | — | — | `NONE`, `INVITED` or `ACTIVE` |
-| `balances` | — | — | Per currency: `outstanding`, `overdue`, `credit` |
+| `balances` | — | — | Only for one tenant, not in lists. Per currency: `outstanding` (due up to today), `overdue` (due before today), `credit` |
 
-**Added on 28 December 2026, to be built in phase 5b**
-
-| Endpoint | Does | Errors |
-|---|---|---|
-| `DELETE /tenants/:id` | Deletes a tenant who never had a lease. 204 | `TENANT_IN_USE` |
-| `POST /tenants/:id/archive` | Hides the tenant from the list. Their leases and receipts are kept | `TENANT_HAS_ACTIVE_LEASE` |
-| `POST /tenants/:id/restore` | Shows the tenant in the list again | |
-
-`GET /tenants` leaves archived tenants out unless `archived=true` is sent.
+- Any lease counts as "had a lease", drafts and cancelled ones included. Archiving is refused only while a lease is `ACTIVE`, even one that starts later.
+- Archiving or restoring twice changes nothing.
+- The audit log says that an ID number changed, never the number itself.
+- The three endpoints for the portal, and `portalStatus`, are built in phase 5g.
 
 The invitation secret is placed after a `#` in the link, so it never reaches server logs.
 

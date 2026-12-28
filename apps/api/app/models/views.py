@@ -21,3 +21,16 @@ rent_charge_balances = Table(
     Column("payment_status", Text, nullable=False),
     Column("is_overdue", Boolean, nullable=False),
 )
+
+payment_balances = Table(
+    "payment_balances",
+    _metadata,
+    Column("payment_id", Uuid, primary_key=True),
+    Column("organization_id", Uuid, nullable=False),
+    Column("tenant_id", Uuid, nullable=False),
+    Column("lease_id", Uuid, nullable=False),
+    Column("currency", EnumText(Currency), nullable=False),
+    Column("amount", Numeric(18, 2), nullable=False),
+    Column("allocated_amount", Numeric(18, 2), nullable=False),
+    Column("credit_amount", Numeric(18, 2), nullable=False),
+)

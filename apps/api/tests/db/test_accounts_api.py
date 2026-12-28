@@ -23,6 +23,8 @@ LANDLORD_PATHS = [
     f"/properties/{uuid4()}",
     "/buildings",
     "/property-groups",
+    "/tenants",
+    f"/tenants/{uuid4()}",
     "/documents?unlinked=true",
     f"/documents/{uuid4()}/download-url",
 ]

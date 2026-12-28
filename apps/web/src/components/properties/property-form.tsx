@@ -6,8 +6,7 @@ import type { Field } from "@/components/ui/field";
 import { apiGet, attempt, type Schemas } from "@/lib/api";
 import { saveProperty } from "@/lib/properties/actions";
 import { type Building, CAZAS, CHOSEN_STATUSES, PROPERTY_TYPES } from "@/lib/properties/options";
-
-import { sortedByLabel } from "./sorted";
+import { sortedByLabel } from "@/lib/sorted";
 
 type PropertyField = keyof Messages["properties"]["fields"];
 

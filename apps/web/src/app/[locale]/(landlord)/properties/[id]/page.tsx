@@ -61,7 +61,14 @@ export default async function PropertyPage({ params }: PageProps<"/[locale]/prop
           <Facts
             empty={t("noLease")}
             facts={[
-              [t("lease.tenant"), lease?.tenantName],
+              [
+                t("lease.tenant"),
+                lease && (
+                  <Link href={`/tenants/${lease.tenantId}`} className={linkStyle}>
+                    {lease.tenantName}
+                  </Link>
+                ),
+              ],
               [t("lease.endDate"), lease && formatDate(lease.endDate)],
             ]}
           />

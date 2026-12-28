@@ -88,6 +88,7 @@ def test_one_organization_sees_and_changes_nothing_of_another(world: AsWorld) ->
         assert await w.db.value("SELECT count(*) FROM app.organizations") == 1
         rename = "UPDATE app.tenants SET full_name = 'x' WHERE id = $1"
         assert await w.db.run(rename, w.tenant) == 0
+        assert await w.db.run("DELETE FROM app.tenants WHERE id = $1", w.tenant) == 0
         insert = (
             "INSERT INTO app.properties (organization_id, type, caza, city)"
             " VALUES ($1, 'OFFICE', 'BEIRUT', 'x')"
@@ -148,6 +149,7 @@ def test_a_renter_sees_only_their_own_records(world: AsWorld) -> None:
         await db.refused("row-level security", comment, w.a, ticket, w.renter, "LANDLORD")
         assert await db.run("UPDATE app.tickets SET status = 'IN_PROGRESS'") == 0
         assert await db.run("UPDATE app.tenants SET full_name = 'x'") == 0
+        assert await db.run("DELETE FROM app.tenants") == 0
         await db.refused("row-level security", PAYMENT, *w.payment(uuid4(), 9, 10, "USD", None))
 
     world(rule)

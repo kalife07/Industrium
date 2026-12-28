@@ -151,12 +151,12 @@ A renter's profile, one per organization. It can exist without a login.
 | `id_document_number` | text |  |  | Masked in lists, never logged |
 | `emergency_contact_name` | text |  |  |  |
 | `emergency_contact_phone` | text |  |  | E.164, e.g. `+96170123456` |
+| `archived_at` | timestamptz |  |  | Hidden from the list since then. Added in migration 0002 |
 
 - ID type and number are both filled in or both empty.
 - A login is linked to at most one profile per organization.
+- Can be deleted only without a lease. The API deletes the copies of their ID first; invitations go with the tenant.
 - **Indexes:** `user_id`; `organization_id, full_name`.
-
-**Planned for phase 5b** (approved on 28 December 2026): an `archived_at` column, and permission for the API to delete a tenant. The links from leases, payments and documents keep a tenant with a history from being deleted.
 
 ### `tenant_invitations`
 
@@ -509,7 +509,7 @@ AND organization_id = (SELECT app.ctx_organization_id())
 | `organizations` | Read and update own | Read those they rent from |
 | `users` | Read own organization's users; update self | Read and update self |
 | `properties` | Read, add, update, delete own | Read those on their leases |
-| `tenants` | Read, add, update own | Read own profiles |
+| `tenants` | Read, add, update, delete own | Read own profiles |
 | `tenant_invitations` | Read, add, update own | — |
 | `leases` | Read, add, update own | Read own, except `DRAFT` and `CANCELLED` |
 | `rent_charges` | Read, add, void own | Read those of visible leases |
@@ -525,7 +525,7 @@ AND organization_id = (SELECT app.ctx_organization_id())
 
 **Admins** can read `organizations` and their own user row, and add audit logs. They can't see properties, tenants, leases, payments or documents.
 
-**Column limits:** nobody can change their own role, organization or status through the API's database role. On `organizations`, `status` and `ai_monthly_reading_limit` are also closed. The API can't delete leases, tenants or financial records.
+**Column limits:** nobody can change their own role, organization or status through the API's database role. On `organizations`, `status` and `ai_monthly_reading_limit` are also closed. The API can't delete leases or financial records.
 
 Row-level security hides rows, not columns. The portal endpoints must leave out landlord-only fields such as `properties.notes`, `owner_phone` and `next_receipt_number`. Phase 2 lists the exact fields.
 

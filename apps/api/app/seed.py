@@ -37,6 +37,7 @@ from app.models.enums import (
     CostBearer,
     Currency,
     ExpenseCategory,
+    IdDocumentType,
     LeaseStatus,
     Locale,
     PaymentFrequency,
@@ -55,6 +56,26 @@ from app.scripts.throwaway import refuse_unless_local
 EMAIL = "demo@example.com"
 PASSWORD = "demo-only-password"  # noqa: S105
 DEMO_RATE = Decimal(89_500)
+# More about some tenants. The numbers are made up.
+PROFILES: dict[str, dict[str, object]] = {
+    "Karim Haddad": {
+        "full_name_ar": "كريم حداد",
+        "email": "karim@example.com",
+        "nationality": "LB",
+        "id_document_type": IdDocumentType.ID_CARD,
+        "id_document_number": "000000001234",
+        "emergency_contact_name": "Salma Haddad",
+        "emergency_contact_phone": "+96170000301",
+    },
+    "Maya Khoury": {
+        "full_name_ar": "مايا خوري",
+        "nationality": "LB",
+        "id_document_type": IdDocumentType.PASSPORT,
+        "id_document_number": "XX0000002",
+    },
+    "Ziad Example": {"archived_at": datetime.now(UTC)},
+    "Lea Saad": {"full_name_ar": "ليا سعد", "email": "lea@example.com", "nationality": "FR"},
+}
 
 
 class SeedSettings(MigrationSettings):
@@ -105,6 +126,17 @@ class Demo:
         self.rows.append(unit)
         return unit
 
+    def tenant(self, name: str, phone: str) -> Tenant:
+        renter = Tenant(
+            id=uuid4(),
+            organization_id=self.organization,
+            full_name=name,
+            phone=phone,
+            **PROFILES.get(name, {}),
+        )
+        self.rows.append(renter)
+        return renter
+
     def lease(
         self,
         unit: Property,
@@ -119,9 +151,7 @@ class Demo:
         is_seasonal: bool = False,
     ) -> tuple[Lease, list[RentCharge]]:
         """An active lease with all its charges."""
-        renter = Tenant(
-            id=uuid4(), organization_id=self.organization, full_name=tenant, phone=phone
-        )
+        renter = self.tenant(tenant, phone)
         lease = Lease(
             id=uuid4(),
             organization_id=self.organization,
@@ -152,7 +182,7 @@ class Demo:
             )
             for period in periods(lease.start_date, lease.end_date, frequency)
         ]
-        self.rows += [renter, lease, *charges]
+        self.rows += [lease, *charges]
         return lease, charges
 
     def pay(
@@ -212,7 +242,7 @@ class Demo:
         cedar = {"building": "Cedar"}
         a1 = self.unit("A1", flat, Caza.METN, "Dbayeh", floor="1", area_m2=Decimal(140), **cedar)
         a2 = self.unit("A2", flat, Caza.METN, "Dbayeh", floor="2", area_m2=Decimal(140), **cedar)
-        self.unit("A3", flat, Caza.METN, "Dbayeh", floor="3", area_m2=Decimal(160), **cedar)
+        a3 = self.unit("A3", flat, Caza.METN, "Dbayeh", floor="3", area_m2=Decimal(160), **cedar)
         office = self.unit("B1", PropertyType.OFFICE, Caza.BEIRUT, "Beirut", building="Hamra 12")
         store = self.unit("C1", shop, Caza.TRIPOLI, "Tripoli")
         chalet = self.unit("D1", PropertyType.CHALET, Caza.KESERWAN, "Faraya")
@@ -292,6 +322,18 @@ class Demo:
             )
             for charge in self.due(charges):
                 self.pay(lease, charge)
+
+        # Moved out over a year ago, so archived. The leases and receipts are kept.
+        lease, charges = self.lease(
+            a3, "Ziad Example", "+96170000009", 600, add_months(self.month, -28), 12
+        )
+        for charge in charges:
+            self.pay(lease, charge)
+        lease.status = LeaseStatus.ENDED
+        a3.status = PropertyStatus.VACANT
+
+        # No lease yet, so can still be deleted.
+        self.tenant("Nadine Example", "+96170000010")
 
         self.ticket(a1, TicketCategory.PLUMBING, "Kitchen sink leaks", TicketStatus.OPEN)
         self.ticket(a2, TicketCategory.ELEVATOR, "Elevator stops at floor 2", TicketStatus.OPEN)

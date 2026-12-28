@@ -17,7 +17,7 @@ export function Parts({ parts }: { parts: (string | null | false)[] }) {
 }
 
 /** "A1 · Apartment", or only the type when the landlord gave no code. */
-export function PropertyName({ property }: { property: Property }) {
+export function PropertyName({ property }: { property: Pick<Property, "reference" | "type"> }) {
   const t = useTranslations("propertyType");
   return <Parts parts={[property.reference, t(property.type)]} />;
 }

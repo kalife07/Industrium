@@ -247,6 +247,14 @@ async def drop_unfinished(session: AsyncSession, property_id: UUID) -> list[str]
     return list(paths)
 
 
+async def drop_of_tenant(session: AsyncSession, tenant_id: UUID) -> list[str]:
+    """All files of a tenant who is being deleted. Returns their paths."""
+    paths = await session.scalars(
+        sa.delete(Document).where(Document.tenant_id == tenant_id).returning(Document.storage_path)
+    )
+    return list(paths)
+
+
 async def _get(
     session: AsyncSession, organization_id: UUID, document_id: UUID, *, lock: bool = False
 ) -> Document:

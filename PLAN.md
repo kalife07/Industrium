@@ -408,9 +408,9 @@ Stop for approval after each one.
 | 3a. Scaffold | Monorepo, local Supabase, `.gitignore` | Approved on 28 December 2026 |
 | 3b. CI pipeline | `ci.yml` with `check`, `test`, `secrets` and `ci-ok`; `security.yml`; Dependabot (section 8) | Approved on 28 December 2026 |
 | 4. First code | Models, first migration, RLS, seed, login, then the dashboard. Adds the `database` and `e2e` CI jobs | Approved on 28 December 2026 |
-| 5a. Properties | Includes document upload for title deeds and photos. The list shows a building with several units as one entry, which opens its units | CI is green and screens are checked, for this and every step below |
-| 5b. Tenants | Profiles, ID documents with access logging. A tenant who never had a lease can be deleted; one who has can be archived, which hides them from the list and keeps their leases and receipts | |
-| 5c. Leases | Schedules, protected dates, bilingual contract PDF. The daily job, which also deletes uploads that were never finished | Arabic PDF checked by eye |
+| 5a. Properties | Includes document upload for title deeds and photos. The list shows a building with several units as one entry, which opens its units | Approved on 28 December 2026 |
+| 5b. Tenants | Profiles, ID documents with access logging. A tenant who never had a lease can be deleted; one who has can be archived, which hides them from the list and keeps their leases and receipts | CI is green and screens are checked, for this and every step below |
+| 5c. Leases | Schedules, protected dates, bilingual contract PDF. The daily job, which also deletes uploads that were never finished. An archived tenant is restored before getting a new lease | Arabic PDF checked by eye |
 | 5d. Payments | Exchange rates, allocation, receipts | 20 simultaneous payments give 20 consecutive receipt numbers |
 | Launch 1. Private test version | The app online with fictional data only (section 12) | You can sign in and record a payment from your phone |
 | 5e. Expenses | Categories, who bears the cost | |

@@ -7,3 +7,4 @@ export const quietButtonStyle = `${base} border border-slate-300 bg-white text-s
 export const linkStyle =
   "text-blue-700 underline underline-offset-4 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-blue-700";
 export const cardStyle = "rounded-xl border border-slate-200 bg-white p-5";
+export const cardLinkStyle = `${cardStyle} flex h-full flex-col gap-2 hover:border-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700`;

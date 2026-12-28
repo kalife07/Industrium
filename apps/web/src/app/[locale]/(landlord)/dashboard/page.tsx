@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Alerts } from "@/components/dashboard/alerts";
 import { IncomeChart } from "@/components/dashboard/income-chart";
 import { Loading } from "@/components/ui/block";
-import { ChoiceLinks } from "@/components/dashboard/choice-links";
+import { ChoiceLinks } from "@/components/ui/choice-links";
 import { Summary } from "@/components/dashboard/summary";
 import { requireAccount } from "@/lib/auth/account";
 import { PERIODS, readPeriod } from "@/lib/period";
@@ -25,6 +25,7 @@ export default async function DashboardPage({
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <ChoiceLinks
+        pathname="/dashboard"
         label={t("period.label")}
         current={period}
         choices={PERIODS.map((value) => ({

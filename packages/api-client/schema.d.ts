@@ -220,6 +220,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tenants */
+        get: operations["list_tenants"];
+        put?: never;
+        /** Create Tenant */
+        post: operations["create_tenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tenant */
+        get: operations["get_tenant"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Tenant
+         * @description Only a tenant who never had a lease. The copies of their ID are deleted too.
+         */
+        delete: operations["delete_tenant"];
+        options?: never;
+        head?: never;
+        /** Update Tenant */
+        patch: operations["update_tenant"];
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Tenant
+         * @description Hides the tenant from the list. Their leases and receipts are kept.
+         */
+        post: operations["archive_tenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Tenant */
+        post: operations["restore_tenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/upload-url": {
         parameters: {
             query?: never;
@@ -324,6 +401,25 @@ export interface components {
         Alerts: {
             overdue: components["schemas"]["OverdueList"];
             endingLeases: components["schemas"]["EndingLeaseList"];
+        };
+        /** Balance */
+        Balance: {
+            currency: components["schemas"]["Currency"];
+            /**
+             * Outstanding
+             * @example 500.00
+             */
+            outstanding: string;
+            /**
+             * Overdue
+             * @example 500.00
+             */
+            overdue: string;
+            /**
+             * Credit
+             * @example 500.00
+             */
+            credit: string;
         };
         /**
          * BuildingSummary
@@ -512,6 +608,11 @@ export interface components {
              */
             status: "ok";
         };
+        /**
+         * IdDocumentType
+         * @enum {string}
+         */
+        IdDocumentType: "ID_CARD" | "PASSPORT";
         /** IncomeByMonth */
         IncomeByMonth: {
             currency: components["schemas"]["Currency"];
@@ -532,6 +633,21 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** LeasedProperty */
+        LeasedProperty: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["PropertyType"];
+            /** Reference */
+            reference: string | null;
+            /** Building */
+            building: string | null;
+            /** City */
+            city: string;
         };
         /**
          * Locale
@@ -928,6 +1044,137 @@ export interface components {
             leases: components["schemas"]["LeaseCounts"];
             tickets: components["schemas"]["TicketCounts"];
         };
+        /** TenantCreate */
+        TenantCreate: {
+            /** Fullnamear */
+            fullNameAr?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Nationality */
+            nationality?: string | null;
+            idDocumentType?: components["schemas"]["IdDocumentType"] | null;
+            /** Iddocumentnumber */
+            idDocumentNumber?: string | null;
+            /** Emergencycontactname */
+            emergencyContactName?: string | null;
+            /** Emergencycontactphone */
+            emergencyContactPhone?: string | null;
+            /** Fullname */
+            fullName: string;
+            /**
+             * Phone
+             * @example +96170123456
+             */
+            phone: string;
+        };
+        /** TenantDetails */
+        TenantDetails: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Fullname */
+            fullName: string;
+            /** Fullnamear */
+            fullNameAr: string | null;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string | null;
+            /** Nationality */
+            nationality: string | null;
+            idDocumentType: components["schemas"]["IdDocumentType"] | null;
+            /** Iddocumentnumber */
+            idDocumentNumber: string | null;
+            /** Emergencycontactname */
+            emergencyContactName: string | null;
+            /** Emergencycontactphone */
+            emergencyContactPhone: string | null;
+            /** Archivedat */
+            archivedAt: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Currentleases */
+            currentLeases: components["schemas"]["TenantLease"][];
+            /**
+             * Hasleases
+             * @description Ever, drafts included. If so, they can't be deleted.
+             */
+            hasLeases: boolean;
+            /** Balances */
+            balances: components["schemas"]["Balance"][];
+        };
+        /** TenantLease */
+        TenantLease: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            property: components["schemas"]["LeasedProperty"];
+        };
+        /**
+         * TenantList
+         * @description ID numbers are masked here.
+         */
+        TenantList: {
+            /** Data */
+            data: components["schemas"]["TenantOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** TenantOut */
+        TenantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Fullname */
+            fullName: string;
+            /** Fullnamear */
+            fullNameAr: string | null;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string | null;
+            /** Nationality */
+            nationality: string | null;
+            idDocumentType: components["schemas"]["IdDocumentType"] | null;
+            /** Iddocumentnumber */
+            idDocumentNumber: string | null;
+            /** Emergencycontactname */
+            emergencyContactName: string | null;
+            /** Emergencycontactphone */
+            emergencyContactPhone: string | null;
+            /** Archivedat */
+            archivedAt: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            /** Currentleases */
+            currentLeases: components["schemas"]["TenantLease"][];
+        };
         /** TenantRef */
         TenantRef: {
             /**
@@ -937,6 +1184,29 @@ export interface components {
             id: string;
             /** Fullname */
             fullName: string;
+        };
+        /** TenantUpdate */
+        TenantUpdate: {
+            /** Fullnamear */
+            fullNameAr?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Nationality */
+            nationality?: string | null;
+            idDocumentType?: components["schemas"]["IdDocumentType"] | null;
+            /** Iddocumentnumber */
+            idDocumentNumber?: string | null;
+            /** Emergencycontactname */
+            emergencyContactName?: string | null;
+            /** Emergencycontactphone */
+            emergencyContactPhone?: string | null;
+            /** Fullname */
+            fullName?: string;
+            /**
+             * Phone
+             * @example +96170123456
+             */
+            phone?: string;
         };
         /** TicketCounts */
         TicketCounts: {
@@ -1479,6 +1749,231 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tenants: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                q?: string | null;
+                /** @description Only archived tenants, instead of none */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDetails"];
                 };
             };
             /** @description Validation Error */

@@ -68,12 +68,13 @@ class Tenant(OrganizationRecord):
     id_document_number: Mapped[str | None]
     emergency_contact_name: Mapped[str | None]
     emergency_contact_phone: Mapped[str | None]
+    archived_at: Mapped[datetime | None]
 
 
 class TenantInvitation(OrganizationRecord):
     __tablename__ = "tenant_invitations"
     __table_args__ = (
-        same_organization("tenants", "tenant_id"),
+        same_organization("tenants", "tenant_id", ondelete="CASCADE"),
         Index(
             "tenant_invitations_one_open",
             "tenant_id",

@@ -13,7 +13,8 @@
     "signOut": "Se déconnecter",
     "label": "Menu",
     "dashboard": "Tableau de bord",
-    "properties": "Biens"
+    "properties": "Biens",
+    "tenants": "Locataires"
   },
   "form": {
     "email": "Adresse e-mail",
@@ -296,6 +297,80 @@
       "showAll": "Afficher tous les lots"
     }
   },
+  "idDocumentType": {
+    "ID_CARD": "Carte d’identité",
+    "PASSPORT": "Passeport"
+  },
+  "tenants": {
+    "title": "Locataires",
+    "loading": "Chargement",
+    "add": "Ajouter un locataire",
+    "addIntro": "Un nom et un numéro de téléphone suffisent pour commencer. Vous pourrez compléter plus tard.",
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "cancel": "Revenir sans enregistrer",
+    "back": "Tous les locataires",
+    "none": "Aucun locataire pour l’instant. Ajoutez le premier pour commencer.",
+    "noResults": "Aucun locataire ne correspond à cette recherche.",
+    "noArchived": "Aucun locataire archivé.",
+    "count": "{count, plural, one {# locataire} other {# locataires}}",
+    "search": "Nom ou téléphone",
+    "apply": "Rechercher",
+    "clear": "Effacer la recherche",
+    "show": "Locataires à afficher",
+    "notArchived": "Locataires",
+    "archived": "Archivés",
+    "noLease": "Aucun bail en cours.",
+    "until": "Jusqu’au <n>{date}</n>",
+    "noIdentity": "Aucune pièce d’identité renseignée.",
+    "noEmergency": "Aucun contact d’urgence.",
+    "isArchived": "Ce locataire est archivé : il n’apparaît plus dans la liste. Ses baux et ses reçus sont conservés.",
+    "restore": "Restaurer ce locataire",
+    "groups": {
+      "contact": "Coordonnées",
+      "identity": "Identité",
+      "emergency": "Contact d’urgence",
+      "leases": "Baux en cours",
+      "balance": "Solde"
+    },
+    "fields": {
+      "fullName": "Nom complet",
+      "fullNameAr": "Nom en arabe",
+      "phone": "Téléphone",
+      "email": "Adresse e-mail",
+      "nationality": "Nationalité",
+      "idDocumentType": "Pièce d’identité",
+      "idDocumentNumber": "Numéro de la pièce",
+      "emergencyContactName": "Nom du contact",
+      "emergencyContactPhone": "Téléphone du contact"
+    },
+    "hints": {
+      "fullName": "Une personne ou une société",
+      "fullNameAr": "Utilisé dans la version arabe du bail",
+      "phone": "Exemple : 70 123 456"
+    },
+    "balance": {
+      "nothing": "Aucun montant dû.",
+      "outstanding": "Montant dû",
+      "overdue": "Dont en retard",
+      "credit": "Payé d’avance"
+    },
+    "problems": {
+      "inUse": "Ce locataire ne peut pas être supprimé : il a ou a eu un bail. Archivez-le plutôt",
+      "activeLease": "Ce locataire ne peut pas être archivé tant qu’il a un bail actif",
+      "gone": "Ce locataire n’existe plus"
+    },
+    "archive": {
+      "open": "Archiver ce locataire",
+      "text": "Le locataire disparaît de la liste ; ses baux et ses reçus sont conservés. Vous pouvez le restaurer à tout moment. Ce n’est pas possible tant qu’il a un bail actif.",
+      "confirm": "Archiver"
+    },
+    "delete": {
+      "open": "Supprimer ce locataire",
+      "text": "La suppression est définitive. Les copies de sa pièce d’identité sont aussi supprimées.",
+      "confirm": "Oui, supprimer"
+    }
+  },
   "documents": {
     "titleDeed": "Copie du titre de propriété",
     "noTitleDeed": "Aucun fichier. Photographiez le titre ou ajoutez un PDF.",
@@ -308,6 +383,12 @@
     "delete": "Supprimer",
     "deleteNamed": "Supprimer {name}",
     "deleteConfirm": "Oui, supprimer",
+    "idCopies": "Copies de la pièce d’identité",
+    "idCopiesNote": "Chaque ouverture d’une copie est enregistrée avec votre nom et l’heure.",
+    "noIdCopies": "Aucune copie. Photographiez les deux faces ou ajoutez un PDF.",
+    "addIdCard": "Ajouter une carte d’identité",
+    "addPassport": "Ajouter un passeport",
+    "other": "Autre document",
     "problems": {
       "type": "Type de fichier non accepté. Photos : JPEG, PNG ou WebP ; documents : également PDF",
       "size": "Le fichier dépasse 20 Mo",

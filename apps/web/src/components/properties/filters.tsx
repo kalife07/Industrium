@@ -10,8 +10,7 @@ import {
   PROPERTY_TYPES,
   type PropertyFilters,
 } from "@/lib/properties/options";
-
-import { sortedByLabel } from "./sorted";
+import { sortedByLabel } from "@/lib/sorted";
 
 /** Kept in the address, so filters survive a reload and going back. */
 export function Filters({ filters }: { filters: PropertyFilters }) {

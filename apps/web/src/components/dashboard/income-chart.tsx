@@ -8,7 +8,7 @@ import type { Period } from "@/lib/period";
 import { axisMaximum } from "@/lib/scale";
 
 import { Block, LoadError } from "@/components/ui/block";
-import { ChoiceLinks } from "./choice-links";
+import { ChoiceLinks } from "@/components/ui/choice-links";
 import { Money } from "./money";
 
 // Two steps of one blue: the paid part of a bar, and the rest of what was expected.
@@ -41,6 +41,7 @@ export async function IncomeChart({
       title={t("title")}
       aside={
         <ChoiceLinks
+          pathname="/dashboard"
           label={t("currency")}
           current={currency}
           choices={(["USD", "LBP"] as const).map((value) => ({

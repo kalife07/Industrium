@@ -7,8 +7,9 @@ import { redirect } from "@/i18n/navigation";
 import { apiDelete, ApiError, apiPatch, apiPost, type Schemas } from "../api";
 import { toDecimalText, westernDigits } from "../digits";
 import { type FormState, read } from "../form";
+import { oneOf } from "../options";
 import { toE164 } from "../phone";
-import { CAZAS, CHOSEN_STATUSES, oneOf, PROPERTY_TYPES } from "./options";
+import { CAZAS, CHOSEN_STATUSES, PROPERTY_TYPES } from "./options";
 
 const TEXTS = [
   "reference",

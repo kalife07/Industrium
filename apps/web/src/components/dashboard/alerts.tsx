@@ -90,8 +90,13 @@ function Item({
   return (
     <li className="flex items-start justify-between gap-4 py-3">
       <div className="min-w-0">
-        <p className="font-medium">
-          <bdi>{tenant.fullName}</bdi>
+        <p>
+          <Link
+            href={`/tenants/${tenant.id}`}
+            className="font-medium underline-offset-4 hover:underline"
+          >
+            <bdi>{tenant.fullName}</bdi>
+          </Link>
         </p>
         <Link
           href={`/properties/${property.id}`}

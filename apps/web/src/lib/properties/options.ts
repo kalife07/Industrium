@@ -1,11 +1,9 @@
 import type { Schemas } from "../api";
+import { names, oneOf, type Query, readPage, readWords } from "../options";
 
 type Caza = Schemas["Caza"];
 type PropertyStatus = Schemas["PropertyStatus"];
 type PropertyType = Schemas["PropertyType"];
-
-/** `all` must name every value the API knows, or it doesn't compile. */
-const names = <T extends string>(all: Record<T, true>) => Object.keys(all) as T[];
 
 export const PROPERTY_TYPES = names<PropertyType>({
   APARTMENT: true,
@@ -50,10 +48,6 @@ export const CAZAS = names<Caza>({
   HASBAYA: true,
 });
 
-export function oneOf<T extends string>(allowed: readonly T[], value: unknown): T | undefined {
-  return allowed.find((option) => option === value);
-}
-
 export type PropertyFilters = {
   q?: string;
   status?: PropertyStatus;
@@ -62,18 +56,14 @@ export type PropertyFilters = {
   page: number;
 };
 
-type Query = Record<string, string | string[] | undefined>;
-
-/** From the address bar, so anything can be in there. What isn't valid is left out. */
+/** What isn't valid is left out. */
 export function readFilters(query: Query): PropertyFilters {
-  const page = Number(query.page);
-  const words = typeof query.q === "string" ? query.q.trim().slice(0, 200) : "";
   return {
-    q: words || undefined,
+    q: readWords(query),
     status: oneOf(PROPERTY_STATUSES, query.status),
     type: oneOf(PROPERTY_TYPES, query.type),
     caza: oneOf(CAZAS, query.caza),
-    page: Number.isInteger(page) && page >= 1 && page <= 100_000 ? page : 1,
+    page: readPage(query),
   };
 }
 

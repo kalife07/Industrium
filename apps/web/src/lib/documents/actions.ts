@@ -7,7 +7,7 @@ import { apiDelete, ApiError, apiPost, type Schemas } from "../api";
 import type { FormState } from "../form";
 
 export type NewFile = { name: string; type: string; size: number };
-export type UploadTarget = Pick<Schemas["UploadRequest"], "type" | "propertyId">;
+export type UploadTarget = Pick<Schemas["UploadRequest"], "type" | "propertyId" | "tenantId">;
 type Started = { documentId: string; url: string } | { problem: string };
 
 /** The API checks everything again: whatever the browser sends here is only a request. */
@@ -16,6 +16,7 @@ export async function startUpload(target: UploadTarget, file: NewFile): Promise<
     const { documentId, uploadUrl } = await apiPost("/api/v1/documents/upload-url", {
       type: target.type,
       propertyId: target.propertyId,
+      tenantId: target.tenantId,
       fileName: file.name.slice(0, 200),
       mimeType: file.type,
       sizeBytes: file.size,

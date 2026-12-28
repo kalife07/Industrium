@@ -13,7 +13,8 @@
     "signOut": "Sign out",
     "label": "Menu",
     "dashboard": "Dashboard",
-    "properties": "Properties"
+    "properties": "Properties",
+    "tenants": "Tenants"
   },
   "form": {
     "email": "Email",
@@ -296,6 +297,80 @@
       "showAll": "Show all units"
     }
   },
+  "idDocumentType": {
+    "ID_CARD": "ID card",
+    "PASSPORT": "Passport"
+  },
+  "tenants": {
+    "title": "Tenants",
+    "loading": "Loading",
+    "add": "Add a tenant",
+    "addIntro": "A name and a phone number are enough to start. You can fill in the rest later.",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Back without saving",
+    "back": "All tenants",
+    "none": "No tenants yet. Add the first one to start.",
+    "noResults": "No tenant matches this search.",
+    "noArchived": "No archived tenants.",
+    "count": "{count, plural, one {# tenant} other {# tenants}}",
+    "search": "Name or phone",
+    "apply": "Search",
+    "clear": "Clear the search",
+    "show": "Which tenants to show",
+    "notArchived": "Tenants",
+    "archived": "Archived",
+    "noLease": "No current lease.",
+    "until": "Until <n>{date}</n>",
+    "noIdentity": "No ID details yet.",
+    "noEmergency": "No emergency contact yet.",
+    "isArchived": "This tenant is archived, so they don't appear in the list. Their leases and receipts are kept.",
+    "restore": "Restore this tenant",
+    "groups": {
+      "contact": "Contact",
+      "identity": "Identity",
+      "emergency": "Emergency contact",
+      "leases": "Current leases",
+      "balance": "Balance"
+    },
+    "fields": {
+      "fullName": "Full name",
+      "fullNameAr": "Name in Arabic",
+      "phone": "Phone",
+      "email": "Email",
+      "nationality": "Nationality",
+      "idDocumentType": "ID type",
+      "idDocumentNumber": "ID number",
+      "emergencyContactName": "Contact's name",
+      "emergencyContactPhone": "Contact's phone"
+    },
+    "hints": {
+      "fullName": "A person or a company",
+      "fullNameAr": "Used on the Arabic side of the lease",
+      "phone": "Example: 70 123 456"
+    },
+    "balance": {
+      "nothing": "Nothing is owed.",
+      "outstanding": "Owed",
+      "overdue": "Of which overdue",
+      "credit": "Paid in advance"
+    },
+    "problems": {
+      "inUse": "This tenant can't be deleted because they have or had a lease. Archive them instead",
+      "activeLease": "This tenant can't be archived while they have an active lease",
+      "gone": "This tenant no longer exists"
+    },
+    "archive": {
+      "open": "Archive this tenant",
+      "text": "The tenant disappears from the list, and their leases and receipts are kept. You can restore them at any time. This isn't possible while they have an active lease.",
+      "confirm": "Archive"
+    },
+    "delete": {
+      "open": "Delete this tenant",
+      "text": "This can't be undone. The copies of their ID are deleted too.",
+      "confirm": "Yes, delete"
+    }
+  },
   "documents": {
     "titleDeed": "Title deed file",
     "noTitleDeed": "No file yet. Take a photo of the deed or add a PDF.",
@@ -308,6 +383,12 @@
     "delete": "Delete",
     "deleteNamed": "Delete {name}",
     "deleteConfirm": "Yes, delete",
+    "idCopies": "Copies of the ID",
+    "idCopiesNote": "Each time a copy is opened, it is recorded with your name and the time.",
+    "noIdCopies": "No copy yet. Take a photo of both sides or add a PDF.",
+    "addIdCard": "Add an ID card",
+    "addPassport": "Add a passport",
+    "other": "Other document",
     "problems": {
       "type": "This type of file isn't accepted. Photos can be JPEG, PNG or WebP; documents can also be PDF",
       "size": "The file is larger than 20 MB",

@@ -132,7 +132,7 @@ One rentable unit.
 | `notes` | text |  |  | Private to the landlord |
 
 - `reference` is unique per organization.
-- Can be deleted only if nothing refers to it (leases, expenses, tickets, documents).
+- Can be deleted only if nothing refers to it (leases, expenses, tickets, checked documents).
 - **Indexes:** `organization_id, status`.
 
 ### `tenants`
@@ -155,6 +155,8 @@ A renter's profile, one per organization. It can exist without a login.
 - ID type and number are both filled in or both empty.
 - A login is linked to at most one profile per organization.
 - **Indexes:** `user_id`; `organization_id, full_name`.
+
+**Planned for phase 5b** (approved on 28 December 2026): an `archived_at` column, and permission for the API to delete a tenant. The links from leases, payments and documents keep a tenant with a history from being deleted.
 
 ### `tenant_invitations`
 
@@ -339,7 +341,7 @@ The conversation on a ticket. Insert-only, visible to both sides.
 
 ### `documents`
 
-One row per file. The files themselves are in private Supabase Storage buckets.
+One row per file. The files themselves are in one private Supabase Storage bucket, `documents`, created by `pnpm db:migrate`.
 
 | Column | Type | Required | Default | Notes |
 |---|---|---|---|---|

@@ -14,7 +14,7 @@ Versions read from PyPI and npm on 27 December 2026. Pin exact versions when sca
 | API | Python 3.14, FastAPI 0.169, Pydantic 2.14, managed with uv |
 | Data | Supabase Postgres, SQLAlchemy 2.1 (async, asyncpg 0.32), Alembic 1.20 |
 | Auth | Supabase Auth, `@supabase/ssr` on the web, PyJWT in the API |
-| Files | Supabase Storage, private buckets |
+| Files | Supabase Storage, one private bucket, reached with httpx2. Pillow checks photos and removes their location (both approved on 28 December 2026) |
 | PDF | Playwright for Python (Chromium prints HTML), embedded Arabic font |
 | AI | Claude Haiku 5.5 (`claude-haiku-5-5`) through the official `anthropic` Python SDK 2.25 |
 | API types | `openapi-typescript` generates TypeScript types from FastAPI's OpenAPI |
@@ -395,7 +395,7 @@ The `database` and `e2e` jobs also copy the two `.env.example` files, which hold
 
 **Your part on GitHub:** after the first green run, require `ci-ok` and a pull request before merging to `main`. Enforcing this on a private repository may need a paid plan; check in phase 3b. Without it, the rule is a habit rather than a lock.
 
-**Not included:** automatic deployment. It is planned once hosting is chosen (section 11).
+**Not included yet:** automatic deployment. It is added in Launch 1 (section 12).
 
 ## 9. Phases
 
@@ -407,15 +407,17 @@ Stop for approval after each one.
 | 2. API | `docs/api.md`: inputs, outputs, error codes and roles | Approved on 27 December 2026 |
 | 3a. Scaffold | Monorepo, local Supabase, `.gitignore` | Approved on 28 December 2026 |
 | 3b. CI pipeline | `ci.yml` with `check`, `test`, `secrets` and `ci-ok`; `security.yml`; Dependabot (section 8) | Approved on 28 December 2026 |
-| 4. First code | Models, first migration, RLS, seed, login, then the dashboard. Adds the `database` and `e2e` CI jobs | Migration runs up and down; isolation tests pass; dashboard checked in Arabic and English; CI is green |
+| 4. First code | Models, first migration, RLS, seed, login, then the dashboard. Adds the `database` and `e2e` CI jobs | Approved on 28 December 2026 |
 | 5a. Properties | Includes document upload for title deeds and photos | CI is green and screens are checked, for this and every step below |
-| 5b. Tenants | Profiles, ID documents with access logging | |
-| 5c. Leases | Schedules, protected dates, bilingual contract PDF | Arabic PDF checked by eye |
+| 5b. Tenants | Profiles, ID documents with access logging. A tenant who never had a lease can be deleted; one who has can be archived, which hides them from the list and keeps their leases and receipts | |
+| 5c. Leases | Schedules, protected dates, bilingual contract PDF. The daily job, which also deletes uploads that were never finished | Arabic PDF checked by eye |
 | 5d. Payments | Exchange rates, allocation, receipts | 20 simultaneous payments give 20 consecutive receipt numbers |
+| Launch 1. Private test version | The app online with fictional data only (section 12) | You can sign in and record a payment from your phone |
 | 5e. Expenses | Categories, who bears the cost | |
 | 5f. Tickets | Landlord side, photos, status flow | |
 | 5g. Tenant portal | Invitations, receipts, leases, tickets | A tenant is refused on every landlord endpoint |
 | 5h. AI document reading | Bills, then leases | Quality bar in section 7 is met; every form still works with AI off |
+| Launch 2. Real launch | The app open to real landlords (section 12) | The checklist in section 12 is complete |
 
 Not in the MVP: online card payments, native apps, accounting exports, pre-1992 leases.
 
@@ -429,6 +431,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 | Data leaking between organizations | RLS plus service filters, tested on every module |
 | Broken Arabic in PDFs | Build a sample bilingual page at the start of 5c, before the full templates |
 | Contract wording | Templates stay marked "draft" until a Lebanese lawyer approves them |
+| Pillow has a known weakness without a fix yet (CVE-2026-137940) | It is in an image-arithmetic feature the app never uses, reached through TIFF files, which are refused. The weekly security check stays red until Pillow is updated, on purpose |
 | ID copies | Private bucket, short-lived links, every access logged |
 | One busy network blocks everyone's sign-in: Supabase limits attempts per IP address, and all of ours come from the web server | Before launch, turn on Supabase's IP forwarding, which needs a secret key on the web server. Also set up a real email sender |
 | AI misreads an amount | A person confirms every value next to the original document; nothing is saved automatically |
@@ -439,7 +442,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 
 | Question | Default | Needed by |
 |---|---|---|
-| Hosting? | Supabase in Frankfurt or Paris, API container in the same region | Phase 3 |
+| Hosting? | Supabase in Frankfurt or Paris, API container in the same region | Launch 1 |
 | Should tenants see their three-year protected end date in the portal? | No, until a lawyer confirms how it applies | Phase 5g |
 | Do tenants need phone login instead of email? | Email login; the invitation link can be sent by WhatsApp | Phase 5g |
 
@@ -462,3 +465,31 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 - Can a landlord refuse LBP for rent set in USD, and which rate applies?
 - What does Law 81/2018 require for storing ID and passport copies?
 - Does it allow sending bills, leases or IDs to an AI provider abroad, and is the tenant's consent needed?
+
+## 12. Launch
+
+Until Launch 1, everything runs on your computer and nothing is online.
+
+**Launch 1: private test version, after phase 5d.** Fictional data only.
+
+| Step | Who |
+|---|---|
+| Create the Supabase project in Frankfurt or Paris and choose its database password | You |
+| Choose where the web app and the API run, in or near the same region | You, from a short comparison I prepare |
+| Put the keys and passwords in the hosting settings, never in the chat or in git | You, from a list I prepare |
+| Create the tables with `pnpm db:migrate`, never by hand in Supabase's SQL editor | You run it, I prepare it |
+| Create the private file storage and copy the sign-in settings and email texts | You run it, I prepare it |
+| Connect an email sender, for confirmation and password emails | You create the account, I connect it |
+| Pass on each visitor's own address at sign-in, so Supabase's limits apply per person | Me |
+| Deploy from `main` once `ci-ok` is green | Me |
+
+Not tried yet on a hosted Supabase project: the `app_api` role, sign-in through the connection pooler, and file storage. That is a main reason for having a test version.
+
+**Launch 2: real launch, after phase 5h.** Real people's data goes in only when all of this is done:
+
+- A lawyer has answered the questions in section 11 and approved the contract templates.
+- Real accounts use a new Supabase project, so no test data is mixed in.
+- Backups run every day, including uploaded files, and restoring one has been tried.
+- A security check of the whole app is done, and what it found is fixed.
+- Someone is told when the app is down or returns errors.
+- A native reader has checked the Arabic and French texts.

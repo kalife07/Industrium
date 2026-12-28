@@ -10,7 +10,10 @@
     "en": "English"
   },
   "navigation": {
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "label": "Menu",
+    "dashboard": "Dashboard",
+    "properties": "Properties"
   },
   "form": {
     "email": "Email",
@@ -29,7 +32,9 @@
     "tryLater": "That didn't work. Try again in a moment",
     "linkInvalid": "This link isn't valid or has expired. Ask for a new one",
     "linkUsed": "The link works only once, so ask for a new one",
-    "emailSent": "If we know this address, a message will arrive in a few minutes"
+    "emailSent": "If we know this address, a message will arrive in a few minutes",
+    "choose": "Choose",
+    "numberInvalid": "Enter a number, for example 120"
   },
   "signIn": {
     "title": "Sign in",
@@ -98,7 +103,8 @@
   "error": {
     "title": "Something went wrong",
     "text": "Your data isn't affected. Try again in a moment.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "part": "This part couldn't be loaded. Refresh the page in a moment."
   },
   "propertyType": {
     "APARTMENT": "Apartment",
@@ -109,7 +115,6 @@
   "dashboard": {
     "title": "Dashboard",
     "loading": "Loading",
-    "loadError": "This part couldn't be loaded. Refresh the page in a moment.",
     "empty": "No properties yet. Figures appear here once you add properties and leases.",
     "period": {
       "label": "Period",
@@ -156,6 +161,149 @@
       "pastEnd": "Past its end",
       "protected": "Tenant protected until <n>{date}</n>",
       "firstOnly": "Showing the first {shown} of {total}."
+    },
+    "addProperty": "Add a property"
+  },
+  "caza": {
+    "BEIRUT": "Beirut",
+    "BAABDA": "Baabda",
+    "ALEY": "Aley",
+    "CHOUF": "Chouf",
+    "METN": "Metn",
+    "KESERWAN": "Keserwan",
+    "JBEIL": "Jbeil (Byblos)",
+    "TRIPOLI": "Tripoli",
+    "ZGHARTA": "Zgharta",
+    "KOURA": "Koura",
+    "BATROUN": "Batroun",
+    "BSHARRI": "Bsharri",
+    "MINIEH_DANNIEH": "Minieh-Danniyeh",
+    "AKKAR": "Akkar",
+    "ZAHLE": "Zahle",
+    "WEST_BEKAA": "West Bekaa",
+    "RACHAYA": "Rashaya",
+    "BAALBEK": "Baalbek",
+    "HERMEL": "Hermel",
+    "SIDON": "Sidon",
+    "TYRE": "Tyre",
+    "JEZZINE": "Jezzine",
+    "NABATIEH": "Nabatieh",
+    "BINT_JBEIL": "Bint Jbeil",
+    "MARJAYOUN": "Marjayoun",
+    "HASBAYA": "Hasbaya"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "It may have been deleted, or the address is wrong.",
+    "back": "Back to the dashboard"
+  },
+  "pages": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "Page {page} of {last}"
+  },
+  "propertyStatus": {
+    "VACANT": "Vacant",
+    "RENTED": "Rented",
+    "UNDER_RENOVATION": "Under renovation"
+  },
+  "properties": {
+    "title": "Properties",
+    "loading": "Loading",
+    "add": "Add a property",
+    "addIntro": "The type, caza and city are enough to start. You can fill in the rest later.",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Back without saving",
+    "back": "All properties",
+    "none": "No properties yet. Add the first one to start.",
+    "noResults": "No property matches this search.",
+    "count": "{count, plural, one {# property} other {# properties}}",
+    "tenant": "Tenant:",
+    "floorNumber": "Floor {floor}",
+    "statusFromLease": "This property is rented, so its status comes from the lease.",
+    "noLease": "No current lease.",
+    "noOwner": "No owner set. Your agency's name will appear as the lessor on leases.",
+    "noTitleDeed": "No title deed details yet.",
+    "yes": "Yes",
+    "no": "No",
+    "lease": {
+      "tenant": "Tenant",
+      "endDate": "End date"
+    },
+    "filters": {
+      "search": "Search",
+      "status": "Status",
+      "type": "Type",
+      "caza": "Caza",
+      "all": "All",
+      "apply": "Show results",
+      "clear": "Clear the search"
+    },
+    "groups": {
+      "essentials": "Essentials",
+      "details": "Details",
+      "owner": "Owner",
+      "titleDeed": "Title deed",
+      "notes": "Notes",
+      "lease": "Current lease"
+    },
+    "fields": {
+      "type": "Type",
+      "status": "Status",
+      "caza": "Caza (district)",
+      "city": "City or village",
+      "reference": "Reference",
+      "building": "Building",
+      "floor": "Floor",
+      "neighborhood": "Neighborhood",
+      "areaM2": "Area (m²)",
+      "parkingSpaces": "Parking spaces",
+      "hasStorage": "Storage room",
+      "ownerName": "Owner's name",
+      "ownerNameAr": "Owner's name in Arabic",
+      "ownerPhone": "Owner's phone",
+      "cadastralZone": "Cadastral zone",
+      "parcelNumber": "Parcel number",
+      "sectionNumber": "Section number",
+      "notes": "Private notes"
+    },
+    "hints": {
+      "reference": "Your own code, for example A1",
+      "ownerName": "Printed as the lessor on the lease. Leave empty if that's your agency",
+      "notes": "The tenant never sees them"
+    },
+    "problems": {
+      "referenceUsed": "Another property already has this reference",
+      "rented": "This property is now rented, so its status can't be changed. Reload the page",
+      "inUse": "This property can't be deleted because a lease, expense, maintenance ticket or document is linked to it",
+      "gone": "This property no longer exists"
+    },
+    "delete": {
+      "open": "Delete this property",
+      "text": "This can't be undone. It is only possible if no lease, expense, maintenance ticket or document is linked to the property.",
+      "confirm": "Yes, delete"
+    }
+  },
+  "documents": {
+    "titleDeed": "Title deed file",
+    "noTitleDeed": "No file yet. Take a photo of the deed or add a PDF.",
+    "addTitleDeed": "Add the title deed",
+    "photos": "Photos",
+    "noPhotos": "No photos yet.",
+    "addPhotos": "Add photos",
+    "uploading": "Uploading <n>{name}</n> (<n>{percent}%</n>)",
+    "checking": "Checking <n>{name}</n>",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}",
+    "deleteConfirm": "Yes, delete",
+    "problems": {
+      "type": "This type of file isn't accepted. Photos can be JPEG, PNG or WebP; documents can also be PDF",
+      "size": "The file is larger than 20 MB",
+      "damaged": "The file is damaged or incomplete",
+      "pixels": "The picture has too many pixels. Choose a lower resolution in the camera settings",
+      "connection": "The upload was interrupted. Check your connection and try again"
     }
   }
 }

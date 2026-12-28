@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import HttpUrl, PostgresDsn
+from pydantic import HttpUrl, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     # Must be the app_api role, which can't bypass row-level security.
     database_url: PostgresDsn
     supabase_url: HttpUrl
+    # Opens every stored file. It must never leave the server.
+    supabase_secret_key: SecretStr
 
     @property
     def auth_issuer(self) -> str:

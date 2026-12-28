@@ -2,10 +2,23 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import Request
+from pydantic_core import to_jsonable_python
 from sqlalchemy import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AuditLog
+from app.core.schemas import Input
+from app.models import AuditLog, Base
+
+
+def apply_changes(row: Base, data: Input) -> dict[str, Any]:
+    """Sets the fields that were sent and are different. Returns before and after, for the log."""
+    changes = {}
+    for field, value in data.model_dump(exclude_unset=True).items():
+        before = getattr(row, field)
+        if before != value:
+            setattr(row, field, value)
+            changes[field] = to_jsonable_python({"from": before, "to": value})
+    return changes
 
 
 async def record(

@@ -19,6 +19,11 @@ LANDLORD_PATHS = [
     "/dashboard/summary",
     "/dashboard/income-by-month?currency=USD",
     "/dashboard/alerts",
+    "/properties",
+    f"/properties/{uuid4()}",
+    "/buildings",
+    "/documents?unlinked=true",
+    f"/documents/{uuid4()}/download-url",
 ]
 
 

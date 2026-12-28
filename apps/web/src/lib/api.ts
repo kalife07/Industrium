@@ -2,12 +2,14 @@ import "server-only";
 
 import type { components, paths } from "@industrium/api-client";
 
+import { notFound } from "next/navigation";
+
 import { env } from "./env";
 import { getSupabase } from "./supabase";
 
 export type Schemas = components["schemas"];
 
-type Method = "get" | "post" | "patch";
+type Method = "get" | "post" | "patch" | "delete";
 type Json<T> = T extends { content: { "application/json": infer Body } } ? Body : never;
 type PathsWith<M extends Method> = {
   [P in keyof paths]: paths[P][M] extends { responses: object } ? P : never;
@@ -17,6 +19,11 @@ type Success<P extends keyof paths, M extends Method> = paths[P][M] extends {
 }
   ? Json<Responses[keyof Responses & (200 | 201)]>
   : never;
+type PathValues<P extends keyof paths, M extends Method> = paths[P][M] extends {
+  parameters: { path: infer Values extends Record<string, string> };
+}
+  ? Values
+  : Record<string, never>;
 type Query<P extends keyof paths> = paths[P]["get"] extends { parameters: { query?: infer Q } }
   ? NonNullable<Q>
   : never;
@@ -24,20 +31,22 @@ type RequestBody<P extends keyof paths, M extends Method> = paths[P][M] extends 
   requestBody: infer Body;
 }
   ? Json<Body>
-  : never;
+  : undefined;
 
 /** An error answer from the API, or `API_UNAVAILABLE` when there was no usable answer. */
 export class ApiError extends Error {
   constructor(
     readonly code: string,
     readonly fields: { field: string; code: string }[] = [],
+    /** Why a file was rejected. */
+    readonly reason?: string,
   ) {
     super(code);
     this.name = "ApiError";
   }
 }
 
-async function send(method: Method, path: string, body?: unknown): Promise<unknown> {
+async function send(method: Method, path: string, body?: unknown, seconds = 10): Promise<unknown> {
   const { data } = await (await getSupabase()).auth.getSession();
   if (!data.session) throw new ApiError("NOT_AUTHENTICATED");
 
@@ -52,34 +61,71 @@ async function send(method: Method, path: string, body?: unknown): Promise<unkno
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(seconds * 1000),
     });
-    answer = await response.json();
+    answer = response.status === 204 ? undefined : await response.json();
   } catch (error) {
     console.error(`${method} ${path} failed:`, error instanceof Error ? error.message : error);
     throw new ApiError("API_UNAVAILABLE");
   }
   if (response.ok) return answer;
   const { code, details } = answer as Schemas["ErrorResponse"];
-  throw new ApiError(code, details?.fields as ApiError["fields"] | undefined);
+  throw new ApiError(
+    code,
+    details?.fields as ApiError["fields"] | undefined,
+    details?.reason as string | undefined,
+  );
+}
+
+function fill(path: string, values: Record<string, string> = {}): string {
+  return path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(values[name] ?? ""));
 }
 
 export async function apiGet<P extends PathsWith<"get">>(
   path: P,
-  query?: Query<P>,
+  { query, values }: { query?: Query<P>; values?: PathValues<P, "get"> } = {},
 ): Promise<Success<P, "get">> {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null) params.set(name, String(value));
   }
-  return (await send("get", params.size ? `${path}?${params}` : path)) as Success<P, "get">;
+  const address = fill(path, values);
+  return (await send("get", params.size ? `${address}?${params}` : address)) as Success<P, "get">;
 }
 
 export async function apiPost<P extends PathsWith<"post">>(
   path: P,
   body: RequestBody<P, "post">,
+  { values, seconds }: { values?: PathValues<P, "post">; seconds?: number } = {},
 ): Promise<Success<P, "post">> {
-  return (await send("post", path, body)) as Success<P, "post">;
+  return (await send("post", fill(path, values), body, seconds)) as Success<P, "post">;
+}
+
+export async function apiPatch<P extends PathsWith<"patch">>(
+  path: P,
+  values: PathValues<P, "patch">,
+  body: RequestBody<P, "patch">,
+): Promise<Success<P, "patch">> {
+  return (await send("patch", fill(path, values), body)) as Success<P, "patch">;
+}
+
+export async function apiDelete<P extends PathsWith<"delete">>(
+  path: P,
+  values: PathValues<P, "delete">,
+): Promise<void> {
+  await send("delete", fill(path, values));
+}
+
+/** For a page about one record: shows "not found" if it doesn't exist or the address is wrong. */
+export async function orNotFound<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && ["NOT_FOUND", "VALIDATION_ERROR"].includes(error.code)) {
+      notFound();
+    }
+    throw error;
+  }
 }
 
 /** For a part of a page that shows its own error instead of breaking the whole page. */

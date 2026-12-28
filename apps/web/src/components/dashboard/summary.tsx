@@ -1,12 +1,13 @@
 import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
-import { cardStyle } from "@/components/ui/styles";
+import { buttonStyle, cardStyle } from "@/components/ui/styles";
+import { Link } from "@/i18n/navigation";
 import { apiGet, attempt, type Schemas } from "@/lib/api";
 import { formatDate, formatPercent, formatRate } from "@/lib/format";
 import { datesOf, type Period, todayInBeirut } from "@/lib/period";
 
-import { LoadError } from "./block";
+import { LoadError } from "@/components/ui/block";
 import { Money } from "./money";
 
 type RentKey = "expected" | "collected" | "outstanding" | "overdue";
@@ -14,7 +15,7 @@ const isZero = (amount: string) => /^[0.]+$/.test(amount);
 
 export async function Summary({ period, locale }: { period: Period; locale: Locale }) {
   const summary = await attempt(
-    apiGet("/api/v1/dashboard/summary", datesOf(period, todayInBeirut())),
+    apiGet("/api/v1/dashboard/summary", { query: datesOf(period, todayInBeirut()) }),
   );
   if (!summary) return <LoadError />;
 
@@ -41,9 +42,12 @@ export async function Summary({ period, locale }: { period: Period; locale: Loca
           : t("noRate")}
       </p>
       {units === 0 && (
-        <p className="rounded-xl border border-blue-200 bg-blue-50 p-5 text-blue-950">
-          {t("empty")}
-        </p>
+        <div className="flex flex-col items-start gap-4 rounded-xl border border-blue-200 bg-blue-50 p-5 text-blue-950">
+          <p>{t("empty")}</p>
+          <Link href="/properties/new" className={buttonStyle}>
+            {t("addProperty")}
+          </Link>
+        </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label={t("collected")} note={dates}>

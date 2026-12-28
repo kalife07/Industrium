@@ -36,6 +36,15 @@ export function formatRate(rate: string, locale: Locale): string {
   );
 }
 
+/** "140.50" → "140.5 m²". */
+export function formatArea(area: string, locale: Locale): string {
+  const number = exact(
+    new Intl.NumberFormat(NUMBERS[locale], { numberingSystem: "latn", maximumFractionDigits: 2 }),
+    area,
+  );
+  return `${number} ${locale === "ar" ? "م²" : "m²"}`;
+}
+
 export function formatPercent(share: string, locale: Locale): string {
   const percent = new Intl.NumberFormat(NUMBERS[locale], {
     numberingSystem: "latn",

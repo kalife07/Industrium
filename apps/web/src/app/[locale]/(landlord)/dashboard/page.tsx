@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { Alerts } from "@/components/dashboard/alerts";
 import { IncomeChart } from "@/components/dashboard/income-chart";
-import { Loading } from "@/components/dashboard/block";
+import { Loading } from "@/components/ui/block";
 import { ChoiceLinks } from "@/components/dashboard/choice-links";
 import { Summary } from "@/components/dashboard/summary";
 import { requireAccount } from "@/lib/auth/account";

@@ -1,9 +1,13 @@
+import { getTranslations } from "next-intl/server";
+
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { Navigation } from "@/components/navigation";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireAccount } from "@/lib/auth/account";
 
 export default async function LandlordLayout({ children }: LayoutProps<"/[locale]">) {
   const { me } = await requireAccount("landlord");
+  const t = await getTranslations("navigation");
   return (
     <div className="min-h-dvh bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
@@ -16,6 +20,13 @@ export default async function LandlordLayout({ children }: LayoutProps<"/[locale
             <SignOutButton />
           </div>
         </div>
+        <Navigation
+          label={t("label")}
+          items={[
+            { href: "/dashboard", label: t("dashboard") },
+            { href: "/properties", label: t("properties") },
+          ]}
+        />
       </header>
       <main className="mx-auto max-w-6xl px-5 py-6">{children}</main>
     </div>

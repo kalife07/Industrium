@@ -23,6 +23,7 @@ def client(app: FastAPI) -> Iterator[TestClient]:
 def no_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Settings for tests that need values but no services."""
     monkeypatch.setenv("SUPABASE_URL", "http://supabase.test")
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "not-a-key")
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://app_api:x@127.0.0.1:1/none")
     get_settings.cache_clear()
     yield

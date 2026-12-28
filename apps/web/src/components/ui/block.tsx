@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 
-import { cardStyle } from "@/components/ui/styles";
+import { cardStyle } from "./styles";
 
 export function Block({
   title,
@@ -32,10 +32,10 @@ export function Loading({ height, label }: { height: string; label: string }) {
 
 /** One part could not be loaded. The others stay usable. */
 export function LoadError() {
-  const t = useTranslations("dashboard");
+  const t = useTranslations("error");
   return (
     <p role="alert" className={`${cardStyle} text-slate-700`}>
-      {t("loadError")}
+      {t("part")}
     </p>
   );
 }

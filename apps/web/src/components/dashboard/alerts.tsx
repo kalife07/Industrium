@@ -3,9 +3,10 @@ import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
 import { apiGet, attempt, type Schemas } from "@/lib/api";
+import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format";
 
-import { Block, LoadError } from "./block";
+import { Block, LoadError } from "@/components/ui/block";
 import { Money } from "./money";
 
 export async function Alerts({ locale }: { locale: Locale }) {
@@ -92,7 +93,10 @@ function Item({
         <p className="font-medium">
           <bdi>{tenant.fullName}</bdi>
         </p>
-        <p className="text-sm text-slate-600">
+        <Link
+          href={`/properties/${property.id}`}
+          className="text-sm text-slate-600 underline-offset-4 hover:underline"
+        >
           {place
             .filter((part) => part !== null)
             .map((part, index) => (
@@ -101,7 +105,7 @@ function Item({
                 <bdi>{part}</bdi>
               </span>
             ))}
-        </p>
+        </Link>
       </div>
       <div className="flex shrink-0 flex-col items-end text-end">{children}</div>
     </li>

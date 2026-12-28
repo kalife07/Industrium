@@ -10,14 +10,16 @@ from uuid import UUID, uuid4
 
 import httpx2
 from pydantic import HttpUrl
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.clock import today
 from app.core.config import MigrationSettings
+from app.core.storage import get_storage
 from app.models import (
     Base,
+    Document,
     ExchangeRate,
     Expense,
     Lease,
@@ -321,13 +323,17 @@ async def demo_login(connection: AsyncConnection, settings: SeedSettings) -> UUI
     return UUID(str(user))
 
 
-async def remove_demo(connection: AsyncConnection, user: UUID) -> None:
-    """Only the organization of the demo login."""
+async def remove_demo(connection: AsyncConnection, user: UUID) -> list[str]:
+    """Only the organization of the demo login. Returns the paths of its files."""
     organization = await connection.scalar(
         text("SELECT organization_id FROM app.users WHERE id = :id"), {"id": user}
     )
     if organization is None:
-        return
+        return []
+    files = await connection.scalars(
+        select(Document.storage_path).where(Document.organization_id == organization)
+    )
+    paths = list(files)
     for table in reversed(Base.metadata.sorted_tables):
         if "organization_id" in table.columns:
             await connection.execute(table.delete().where(table.c.organization_id == organization))
@@ -335,6 +341,7 @@ async def remove_demo(connection: AsyncConnection, user: UUID) -> None:
     await connection.execute(
         organizations.delete().where(organizations.c.id == organization)  # type: ignore[attr-defined]
     )
+    return paths
 
 
 async def main() -> None:
@@ -343,11 +350,13 @@ async def main() -> None:
     engine = create_async_engine(str(settings.migration_database_url), poolclass=NullPool)
     async with engine.begin() as connection:
         user = await demo_login(connection, settings)
-        await remove_demo(connection, user)
+        old_files = await remove_demo(connection, user)
         async with AsyncSession(connection) as session:
             await add_in_order(session, Demo(user, today()).build())
             await session.commit()
     await engine.dispose()
+    await get_storage().remove(old_files)
+    await get_storage().close()
     print(f"Demo login: {EMAIL} / {PASSWORD}")
 
 

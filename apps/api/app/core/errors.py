@@ -33,6 +33,11 @@ class ApiError(Exception):
         self.body = ErrorResponse(code=code, message=message, details=dict(details or {}))
 
 
+def not_found() -> ApiError:
+    """Also the answer for another organization's record, so nobody learns that it exists."""
+    return ApiError(HTTPStatus.NOT_FOUND, "NOT_FOUND", "Not found.")
+
+
 def _response(
     status: int, body: ErrorResponse, headers: Mapping[str, str] | None = None
 ) -> JSONResponse:

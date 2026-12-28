@@ -10,7 +10,10 @@
     "en": "English"
   },
   "navigation": {
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "label": "Menu",
+    "dashboard": "Tableau de bord",
+    "properties": "Biens"
   },
   "form": {
     "email": "Adresse e-mail",
@@ -29,7 +32,9 @@
     "tryLater": "L’opération a échoué. Réessayez dans un instant",
     "linkInvalid": "Ce lien n’est pas valide ou a expiré. Demandez-en un nouveau",
     "linkUsed": "Le lien ne sert qu’une fois : demandez-en un nouveau",
-    "emailSent": "Si cette adresse est enregistrée, vous recevrez un message dans quelques minutes"
+    "emailSent": "Si cette adresse est enregistrée, vous recevrez un message dans quelques minutes",
+    "choose": "Choisir",
+    "numberInvalid": "Saisissez un nombre, par exemple 120"
   },
   "signIn": {
     "title": "Se connecter",
@@ -98,7 +103,8 @@
   "error": {
     "title": "Une erreur est survenue",
     "text": "Vos données ne sont pas touchées. Réessayez dans un instant.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "part": "Cette partie n’a pas pu être chargée. Actualisez la page dans un instant."
   },
   "propertyType": {
     "APARTMENT": "Appartement",
@@ -109,7 +115,6 @@
   "dashboard": {
     "title": "Tableau de bord",
     "loading": "Chargement",
-    "loadError": "Cette partie n’a pas pu être chargée. Actualisez la page dans un instant.",
     "empty": "Aucun bien pour l’instant. Les chiffres apparaîtront ici dès l’ajout de biens et de baux.",
     "period": {
       "label": "Période",
@@ -156,6 +161,149 @@
       "pastEnd": "Échéance dépassée",
       "protected": "Locataire protégé jusqu’au <n>{date}</n>",
       "firstOnly": "Les {shown} premiers sur {total}."
+    },
+    "addProperty": "Ajouter un bien"
+  },
+  "caza": {
+    "BEIRUT": "Beyrouth",
+    "BAABDA": "Baabda",
+    "ALEY": "Aley",
+    "CHOUF": "Chouf",
+    "METN": "Metn",
+    "KESERWAN": "Kesrouan",
+    "JBEIL": "Jbeil",
+    "TRIPOLI": "Tripoli",
+    "ZGHARTA": "Zghorta",
+    "KOURA": "Koura",
+    "BATROUN": "Batroun",
+    "BSHARRI": "Bcharré",
+    "MINIEH_DANNIEH": "Minié-Danniyé",
+    "AKKAR": "Akkar",
+    "ZAHLE": "Zahlé",
+    "WEST_BEKAA": "Békaa-Ouest",
+    "RACHAYA": "Rachaya",
+    "BAALBEK": "Baalbek",
+    "HERMEL": "Hermel",
+    "SIDON": "Saïda",
+    "TYRE": "Tyr",
+    "JEZZINE": "Jezzine",
+    "NABATIEH": "Nabatiyé",
+    "BINT_JBEIL": "Bint Jbeil",
+    "MARJAYOUN": "Marjayoun",
+    "HASBAYA": "Hasbaya"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "Elle a peut-être été supprimée, ou l’adresse est incorrecte.",
+    "back": "Retour au tableau de bord"
+  },
+  "pages": {
+    "label": "Pages",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "position": "Page {page} sur {last}"
+  },
+  "propertyStatus": {
+    "VACANT": "Vacant",
+    "RENTED": "Loué",
+    "UNDER_RENOVATION": "En rénovation"
+  },
+  "properties": {
+    "title": "Biens",
+    "loading": "Chargement",
+    "add": "Ajouter un bien",
+    "addIntro": "Le type, le caza et la ville suffisent pour commencer. Le reste peut être complété plus tard.",
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "cancel": "Revenir sans enregistrer",
+    "back": "Tous les biens",
+    "none": "Aucun bien pour l’instant. Ajoutez le premier pour commencer.",
+    "noResults": "Aucun bien ne correspond à cette recherche.",
+    "count": "{count, plural, one {# bien} other {# biens}}",
+    "tenant": "Locataire :",
+    "floorNumber": "Étage {floor}",
+    "statusFromLease": "Ce bien est loué : son statut dépend du bail.",
+    "noLease": "Aucun bail en cours.",
+    "noOwner": "Aucun propriétaire indiqué. Le nom de votre agence figurera comme bailleur sur les baux.",
+    "noTitleDeed": "Aucune information du titre de propriété pour l’instant.",
+    "yes": "Oui",
+    "no": "Non",
+    "lease": {
+      "tenant": "Locataire",
+      "endDate": "Fin du bail"
+    },
+    "filters": {
+      "search": "Rechercher",
+      "status": "Statut",
+      "type": "Type",
+      "caza": "Caza",
+      "all": "Tous",
+      "apply": "Afficher",
+      "clear": "Effacer la recherche"
+    },
+    "groups": {
+      "essentials": "L’essentiel",
+      "details": "Détails",
+      "owner": "Propriétaire",
+      "titleDeed": "Titre de propriété",
+      "notes": "Notes",
+      "lease": "Bail en cours"
+    },
+    "fields": {
+      "type": "Type",
+      "status": "Statut",
+      "caza": "Caza",
+      "city": "Ville ou village",
+      "reference": "Référence",
+      "building": "Immeuble",
+      "floor": "Étage",
+      "neighborhood": "Quartier",
+      "areaM2": "Surface (m²)",
+      "parkingSpaces": "Places de parking",
+      "hasStorage": "Cave ou débarras",
+      "ownerName": "Nom du propriétaire",
+      "ownerNameAr": "Nom du propriétaire en arabe",
+      "ownerPhone": "Téléphone du propriétaire",
+      "cadastralZone": "Zone cadastrale",
+      "parcelNumber": "Numéro de parcelle",
+      "sectionNumber": "Numéro de section",
+      "notes": "Notes privées"
+    },
+    "hints": {
+      "reference": "Votre propre code, par exemple A1",
+      "ownerName": "Figure comme bailleur sur le bail. Laissez vide si c’est votre agence",
+      "notes": "Le locataire ne les voit jamais"
+    },
+    "problems": {
+      "referenceUsed": "Cette référence est déjà utilisée pour un autre bien",
+      "rented": "Ce bien est maintenant loué : son statut ne peut pas être modifié. Actualisez la page",
+      "inUse": "Ce bien ne peut pas être supprimé : un bail, une dépense, une demande d’entretien ou un document y est lié",
+      "gone": "Ce bien n’existe plus"
+    },
+    "delete": {
+      "open": "Supprimer ce bien",
+      "text": "La suppression est définitive. Elle n’est possible que si aucun bail, dépense, demande d’entretien ou document n’est lié à ce bien.",
+      "confirm": "Oui, supprimer"
+    }
+  },
+  "documents": {
+    "titleDeed": "Copie du titre de propriété",
+    "noTitleDeed": "Aucun fichier. Photographiez le titre ou ajoutez un PDF.",
+    "addTitleDeed": "Ajouter le titre",
+    "photos": "Photos",
+    "noPhotos": "Aucune photo pour l’instant.",
+    "addPhotos": "Ajouter des photos",
+    "uploading": "Envoi de <n>{name}</n> (<n>{percent} %</n>)",
+    "checking": "Vérification de <n>{name}</n>",
+    "delete": "Supprimer",
+    "deleteNamed": "Supprimer {name}",
+    "deleteConfirm": "Oui, supprimer",
+    "problems": {
+      "type": "Type de fichier non accepté. Photos : JPEG, PNG ou WebP ; documents : également PDF",
+      "size": "Le fichier dépasse 20 Mo",
+      "damaged": "Le fichier est endommagé ou incomplet",
+      "pixels": "Les dimensions de l’image sont trop grandes. Choisissez une résolution plus basse dans l’appareil photo",
+      "connection": "L’envoi a été interrompu. Vérifiez votre connexion et réessayez"
     }
   }
 }

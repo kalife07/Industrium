@@ -13,8 +13,9 @@ Build in the phases below, in order. At the end of each phase, summarize the dec
 - [x] **1. Database model**: tables, relations, enums, multi-currency and payment-frequency handling → `docs/database.md`
 - [x] **2. API design**: REST endpoints with roles, inputs and outputs → `docs/api.md`
 - [x] **3. Folder structure and CI**: confirm or adjust the layout below, scaffold the monorepo, then build the CI pipeline ([PLAN.md](PLAN.md), section 8)
-- [ ] **4. First code**: SQLAlchemy models with the first Alembic migration, row-level security and seed, then login, then the landlord dashboard. Add the `database` and `e2e` CI jobs
+- [x] **4. First code**: SQLAlchemy models with the first Alembic migration, row-level security and seed, then login, then the landlord dashboard. Add the `database` and `e2e` CI jobs
 - [ ] **5. Features**, one at a time: properties → tenants → leases → payments and receipts → expenses → tickets → tenant portal → AI document reading
+- [ ] **Launch**, in two steps ([PLAN.md](PLAN.md), section 12): a private test version with fictional data after payments, and the real launch after AI document reading
  
 Rules:
 - Ask before adding a dependency, changing the stack, or changing the meaning of an existing column.
@@ -37,7 +38,7 @@ Versions checked 27 December 2026. Pin exact versions.
 | Validation | Pydantic in the API is the authority; Zod in the web app only for form hints |
 | API types | `openapi-typescript` generates `packages/api-client`; never edit it by hand |
 | PDF | Playwright for Python (HTML → PDF) |
-| Files | Supabase Storage, private buckets |
+| Files | Supabase Storage, one private bucket, through httpx2; Pillow checks photos |
 | AI | Claude Haiku 5.5 through the official `anthropic` Python SDK |
 | Tests | pytest, Vitest, Playwright |
 | CI | GitHub Actions |
@@ -65,7 +66,7 @@ apps/
   api/                    # FastAPI
     app/
       main.py
-      core/               # config, database session, auth, errors, pagination
+      core/               # config, database session, auth, errors, pagination, file storage
       models/             # SQLAlchemy models and enums
       modules/            # one folder per feature: router.py, schemas.py, service.py
       money/              # conversion, rounding, allocation
@@ -90,7 +91,7 @@ Keep this list accurate.
 pnpm dev            # web on :3000, api on :4000
 pnpm db:up          # local Supabase: Postgres, Auth and Storage (Docker)
 pnpm db:down        # stop it, keeping the data
-pnpm db:migrate     # apply Alembic migrations, then set the app_api role's password
+pnpm db:migrate     # apply Alembic migrations, set the app_api role's password, create the file bucket
 pnpm db:check       # migrations up, down, up again; models match them (throwaway database)
 pnpm db:seed        # fictional demo data; running it again replaces the demo organization
 pnpm api:types      # regenerate packages/api-client from OpenAPI

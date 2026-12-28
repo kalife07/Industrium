@@ -7,7 +7,7 @@ import { formatCompact, formatMoney, formatMonth } from "@/lib/format";
 import type { Period } from "@/lib/period";
 import { axisMaximum } from "@/lib/scale";
 
-import { Block, LoadError } from "./block";
+import { Block, LoadError } from "@/components/ui/block";
 import { ChoiceLinks } from "./choice-links";
 import { Money } from "./money";
 
@@ -25,7 +25,9 @@ export async function IncomeChart({
   period: Period;
   locale: Locale;
 }) {
-  const income = await attempt(apiGet("/api/v1/dashboard/income-by-month", { currency }));
+  const income = await attempt(
+    apiGet("/api/v1/dashboard/income-by-month", { query: { currency } }),
+  );
   if (!income) return <LoadError />;
 
   const t = await getTranslations("dashboard.chart");

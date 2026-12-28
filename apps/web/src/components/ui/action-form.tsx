@@ -1,30 +1,38 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
-import type { FormAction } from "@/lib/auth/form";
+import type { FormAction } from "@/lib/form";
 
-import { buttonStyle } from "./styles";
+import { type Field, FormField } from "./field";
+import { buttonStyle, cardStyle, dangerButtonStyle } from "./styles";
 
-export type Field = {
-  name: string;
-  label: string;
-  type?: "text" | "email" | "password" | "tel";
-  autoComplete: string;
-  hint?: string;
-};
+export type FieldGroup = { title: string; fields: Field[] };
 
 /** Checked on the server, so the messages are in the language of the page. Works without JS. */
 export function ActionForm({
   action,
   fields = [],
+  groups = [],
+  values = {},
   submit,
+  isDangerous = false,
 }: {
   action: FormAction;
   fields?: Field[];
+  groups?: FieldGroup[];
+  /** What the form starts with. */
+  values?: Record<string, string>;
   submit: string;
+  isDangerous?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    // In a long form the first problem may be off the screen.
+    form.current?.querySelector<HTMLElement>("[aria-invalid=true], [role=alert]")?.focus();
+  }, [state]);
+
   if (state.done) {
     return (
       <p role="status" className="rounded-lg bg-emerald-50 p-4 text-emerald-900">
@@ -33,44 +41,34 @@ export function ActionForm({
     );
   }
 
+  const show = (field: Field) => (
+    <FormField
+      key={field.name}
+      field={field}
+      value={(state.values ?? values)[field.name]}
+      error={state.fields?.[field.name]}
+    />
+  );
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-5">
+    <form ref={form} action={formAction} noValidate className="flex flex-col gap-5">
       {state.message && (
-        <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-900">
+        <p role="alert" tabIndex={-1} className="rounded-lg bg-red-50 p-4 text-red-900">
           {state.message}
         </p>
       )}
-      {fields.map(({ name, label, type = "text", autoComplete, hint }) => {
-        const error = state.fields?.[name];
-        const isLatin = type !== "text"; // emails, phones and passwords read left to right
-        return (
-          <div key={name} className="flex flex-col gap-1.5">
-            <label htmlFor={name} className="font-medium">
-              {label}
-            </label>
-            <input
-              id={name}
-              name={name}
-              type={type}
-              autoComplete={autoComplete}
-              dir={isLatin ? "ltr" : "auto"}
-              defaultValue={state.values?.[name]}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error || hint ? `${name}-note` : undefined}
-              className="min-h-12 rounded-lg border border-slate-300 px-3 text-base text-start focus:border-blue-700 focus:outline-2 focus:outline-blue-700 aria-invalid:border-red-700"
-            />
-            {(error || hint) && (
-              <p
-                id={`${name}-note`}
-                className={error ? "text-sm text-red-700" : "text-sm text-slate-600"}
-              >
-                {error ?? hint}
-              </p>
-            )}
-          </div>
-        );
-      })}
-      <button type="submit" disabled={isPending} aria-busy={isPending} className={buttonStyle}>
+      {fields.map(show)}
+      {groups.map(({ title, fields: grouped }) => (
+        <fieldset key={title} className={cardStyle}>
+          <legend className="float-start w-full pb-4 font-semibold">{title}</legend>
+          <div className="clear-both grid gap-5 sm:grid-cols-2">{grouped.map(show)}</div>
+        </fieldset>
+      ))}
+      <button
+        type="submit"
+        disabled={isPending}
+        aria-busy={isPending}
+        className={isDangerous ? dangerButtonStyle : buttonStyle}
+      >
         {submit}
       </button>
     </form>

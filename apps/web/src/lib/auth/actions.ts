@@ -6,14 +6,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 
 import { ApiError, apiPost } from "../api";
+import { type FormState, read } from "../form";
 import { toE164 } from "../phone";
 import { getSupabase } from "../supabase";
-import { type FormState, isEmail, MIN_PASSWORD_LENGTH } from "./form";
-
-function read(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-}
+import { isEmail, MIN_PASSWORD_LENGTH } from "./form";
 
 async function goTo(href: string): Promise<never> {
   return redirect({ href, locale: await getLocale() });

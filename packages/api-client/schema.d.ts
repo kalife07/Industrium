@@ -140,6 +140,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/properties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Properties */
+        get: operations["list_properties"];
+        put?: never;
+        /** Create Property */
+        post: operations["create_property"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/properties/{property_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Property */
+        get: operations["get_property"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Property
+         * @description Only when no lease, expense, ticket or document refers to it.
+         */
+        delete: operations["delete_property"];
+        options?: never;
+        head?: never;
+        /** Update Property */
+        patch: operations["update_property"];
+        trace?: never;
+    };
+    "/api/v1/buildings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Buildings
+         * @description Names already used, so the same building isn't written in two ways.
+         */
+        get: operations["list_buildings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Upload Link
+         * @description The browser then sends the file straight to storage, and calls `complete`.
+         */
+        post: operations["create_upload_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Upload
+         * @description Checks the uploaded file, removes location data, and releases it.
+         */
+        post: operations["complete_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Documents */
+        get: operations["list_documents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Create Download Link */
+        get: operations["create_download_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Document */
+        delete: operations["delete_document"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -154,6 +305,11 @@ export interface components {
             overdue: components["schemas"]["OverdueList"];
             endingLeases: components["schemas"]["EndingLeaseList"];
         };
+        /**
+         * Caza
+         * @enum {string}
+         */
+        Caza: "BEIRUT" | "BAABDA" | "ALEY" | "CHOUF" | "METN" | "KESERWAN" | "JBEIL" | "TRIPOLI" | "ZGHARTA" | "KOURA" | "BATROUN" | "BSHARRI" | "MINIEH_DANNIEH" | "AKKAR" | "ZAHLE" | "WEST_BEKAA" | "RACHAYA" | "BAALBEK" | "HERMEL" | "SIDON" | "TYRE" | "JEZZINE" | "NABATIEH" | "BINT_JBEIL" | "MARJAYOUN" | "HASBAYA";
         /** CombinedUsd */
         CombinedUsd: {
             /**
@@ -171,6 +327,26 @@ export interface components {
          * @enum {string}
          */
         Currency: "USD" | "LBP";
+        /** CurrentLease */
+        CurrentLease: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenantid
+             * Format: uuid
+             */
+            tenantId: string;
+            /** Tenantname */
+            tenantName: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+        };
         /** CurrentRate */
         CurrentRate: {
             /**
@@ -183,6 +359,67 @@ export interface components {
              * Format: date
              */
             effectiveDate: string;
+        };
+        /** DocumentList */
+        DocumentList: {
+            /** Data */
+            data: components["schemas"]["DocumentOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** DocumentOut */
+        DocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["DocumentType"];
+            status: components["schemas"]["DocumentStatus"];
+            /** Filename */
+            fileName: string;
+            /** Mimetype */
+            mimeType: string | null;
+            /** Sizebytes */
+            sizeBytes: number | null;
+            /** Propertyid */
+            propertyId: string | null;
+            /** Tenantid */
+            tenantId: string | null;
+            /** Leaseid */
+            leaseId: string | null;
+            /** Paymentid */
+            paymentId: string | null;
+            /** Expenseid */
+            expenseId: string | null;
+            /** Ticketid */
+            ticketId: string | null;
+            /** Url */
+            url?: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
+        /**
+         * DocumentStatus
+         * @enum {string}
+         */
+        DocumentStatus: "PENDING" | "AVAILABLE" | "REJECTED";
+        /**
+         * DocumentType
+         * @enum {string}
+         */
+        DocumentType: "TITLE_DEED" | "PROPERTY_PHOTO" | "ID_CARD" | "PASSPORT" | "LEASE_CONTRACT" | "SIGNED_LEASE" | "RECEIPT" | "INVOICE" | "TICKET_PHOTO" | "OTHER";
+        /** DownloadLink */
+        DownloadLink: {
+            /** Url */
+            url: string;
+            /**
+             * Expiresat
+             * Format: date-time
+             */
+            expiresAt: string;
         };
         /** EndingLease */
         EndingLease: {
@@ -408,6 +645,120 @@ export interface components {
             /** Daysoverdue */
             daysOverdue: number;
         };
+        /** PageMeta */
+        PageMeta: {
+            /** Page */
+            page: number;
+            /** Pagesize */
+            pageSize: number;
+            /** Total */
+            total: number;
+        };
+        /** PropertyCreate */
+        PropertyCreate: {
+            /** Reference */
+            reference?: string | null;
+            /** Neighborhood */
+            neighborhood?: string | null;
+            /** Building */
+            building?: string | null;
+            /** Floor */
+            floor?: string | null;
+            /** Aream2 */
+            areaM2?: string | null;
+            /** Ownername */
+            ownerName?: string | null;
+            /** Ownernamear */
+            ownerNameAr?: string | null;
+            /** Ownerphone */
+            ownerPhone?: string | null;
+            /** Cadastralzone */
+            cadastralZone?: string | null;
+            /** Parcelnumber */
+            parcelNumber?: string | null;
+            /** Sectionnumber */
+            sectionNumber?: string | null;
+            /** Notes */
+            notes?: string | null;
+            type: components["schemas"]["PropertyType"];
+            /**
+             * Status
+             * @default VACANT
+             * @enum {string}
+             */
+            status: "VACANT" | "UNDER_RENOVATION";
+            caza: components["schemas"]["Caza"];
+            /** City */
+            city: string;
+            /**
+             * Parkingspaces
+             * @default 0
+             */
+            parkingSpaces: number;
+            /**
+             * Hasstorage
+             * @default false
+             */
+            hasStorage: boolean;
+        };
+        /** PropertyList */
+        PropertyList: {
+            /** Data */
+            data: components["schemas"]["PropertyOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** PropertyOut */
+        PropertyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["PropertyType"];
+            status: components["schemas"]["PropertyStatus"];
+            /** Reference */
+            reference: string | null;
+            caza: components["schemas"]["Caza"];
+            /** City */
+            city: string;
+            /** Neighborhood */
+            neighborhood: string | null;
+            /** Building */
+            building: string | null;
+            /** Floor */
+            floor: string | null;
+            /** Aream2 */
+            areaM2: string | null;
+            /** Parkingspaces */
+            parkingSpaces: number;
+            /** Hasstorage */
+            hasStorage: boolean;
+            /** Ownername */
+            ownerName: string | null;
+            /** Ownernamear */
+            ownerNameAr: string | null;
+            /** Ownerphone */
+            ownerPhone: string | null;
+            /** Cadastralzone */
+            cadastralZone: string | null;
+            /** Parcelnumber */
+            parcelNumber: string | null;
+            /** Sectionnumber */
+            sectionNumber: string | null;
+            /** Notes */
+            notes: string | null;
+            currentLease?: components["schemas"]["CurrentLease"] | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
         /** PropertyRef */
         PropertyRef: {
             /**
@@ -426,10 +777,55 @@ export interface components {
             floor: string | null;
         };
         /**
+         * PropertyStatus
+         * @enum {string}
+         */
+        PropertyStatus: "VACANT" | "RENTED" | "UNDER_RENOVATION";
+        /**
          * PropertyType
          * @enum {string}
          */
         PropertyType: "APARTMENT" | "CHALET" | "OFFICE" | "RETAIL";
+        /** PropertyUpdate */
+        PropertyUpdate: {
+            /** Reference */
+            reference?: string | null;
+            /** Neighborhood */
+            neighborhood?: string | null;
+            /** Building */
+            building?: string | null;
+            /** Floor */
+            floor?: string | null;
+            /** Aream2 */
+            areaM2?: string | null;
+            /** Ownername */
+            ownerName?: string | null;
+            /** Ownernamear */
+            ownerNameAr?: string | null;
+            /** Ownerphone */
+            ownerPhone?: string | null;
+            /** Cadastralzone */
+            cadastralZone?: string | null;
+            /** Parcelnumber */
+            parcelNumber?: string | null;
+            /** Sectionnumber */
+            sectionNumber?: string | null;
+            /** Notes */
+            notes?: string | null;
+            type?: components["schemas"]["PropertyType"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status?: "VACANT" | "UNDER_RENOVATION";
+            caza?: components["schemas"]["Caza"];
+            /** City */
+            city?: string;
+            /** Parkingspaces */
+            parkingSpaces?: number;
+            /** Hasstorage */
+            hasStorage?: boolean;
+        };
         /** RentTotals */
         RentTotals: {
             currency: components["schemas"]["Currency"];
@@ -495,6 +891,43 @@ export interface components {
             open: number;
             /** Inprogress */
             inProgress: number;
+        };
+        /** UploadLink */
+        UploadLink: {
+            /**
+             * Documentid
+             * Format: uuid
+             */
+            documentId: string;
+            /** Uploadurl */
+            uploadUrl: string;
+            /**
+             * Expiresat
+             * Format: date-time
+             */
+            expiresAt: string;
+        };
+        /** UploadRequest */
+        UploadRequest: {
+            /** Propertyid */
+            propertyId?: string | null;
+            /** Tenantid */
+            tenantId?: string | null;
+            /** Leaseid */
+            leaseId?: string | null;
+            /** Paymentid */
+            paymentId?: string | null;
+            /** Expenseid */
+            expenseId?: string | null;
+            /** Ticketid */
+            ticketId?: string | null;
+            type: components["schemas"]["DocumentType"];
+            /** Filename */
+            fileName: string;
+            /** Mimetype */
+            mimeType: string;
+            /** Sizebytes */
+            sizeBytes: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -767,6 +1200,366 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Alerts"];
+                };
+            };
+        };
+    };
+    list_properties: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: components["schemas"]["PropertyStatus"] | null;
+                type?: components["schemas"]["PropertyType"] | null;
+                caza?: components["schemas"]["Caza"] | null;
+                building?: string | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropertyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_property: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropertyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropertyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_property: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                property_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropertyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_property: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                property_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_property: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                property_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropertyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropertyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_buildings: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_upload_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                propertyId?: string | null;
+                tenantId?: string | null;
+                leaseId?: string | null;
+                paymentId?: string | null;
+                expenseId?: string | null;
+                ticketId?: string | null;
+                unlinked?: boolean;
+                type?: components["schemas"]["DocumentType"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_download_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

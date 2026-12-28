@@ -7,10 +7,22 @@ from fastapi.routing import APIRoute
 from app.core.database import get_engine
 from app.core.errors import register_error_handlers
 from app.core.request_id import RequestIdMiddleware
+from app.core.storage import get_storage
 from app.modules.accounts.router import router as accounts_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.documents.router import router as documents_router
 from app.modules.health.router import router as health_router
 from app.modules.organizations.router import router as organizations_router
+from app.modules.properties.router import router as properties_router
+
+ROUTERS = [
+    health_router,
+    accounts_router,
+    organizations_router,
+    dashboard_router,
+    properties_router,
+    documents_router,
+]
 
 
 @asynccontextmanager
@@ -18,6 +30,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
     if get_engine.cache_info().currsize:  # only if a request used the database
         await get_engine().dispose()
+    if get_storage.cache_info().currsize:
+        await get_storage().close()
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -38,7 +52,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
 
     v1 = APIRouter(prefix="/api/v1")
-    for router in (health_router, accounts_router, organizations_router, dashboard_router):
+    for router in ROUTERS:
         v1.include_router(router)
     app.include_router(v1)
     return app

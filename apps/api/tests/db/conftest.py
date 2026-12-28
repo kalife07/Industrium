@@ -20,10 +20,12 @@ from app.core.auth import get_signing_keys
 from app.core.clock import today
 from app.core.config import get_settings
 from app.core.database import get_engine
+from app.core.storage import get_storage
 from app.models import Base
 from app.scripts.rows import add_in_order
 from app.scripts.throwaway import plain, run, throwaway_database, with_name
 from tests.db.connection import Connection
+from tests.db.fake_storage import FakeStorage
 from tests.db.world import World
 from tests.tokens import FakeSigningKeys, claims, sign
 
@@ -171,13 +173,22 @@ class Person:
     def patch(self, path: str, body: object) -> Any:
         return self.client.patch(f"/api/v1{path}", headers=self.headers, json=body)
 
+    def delete(self, path: str) -> Any:
+        return self.client.delete(f"/api/v1{path}", headers=self.headers)
+
 
 @pytest.fixture
-def api(app: FastAPI, client: TestClient, database: Database) -> Api:
+def storage() -> FakeStorage:
+    return FakeStorage()
+
+
+@pytest.fixture
+def api(app: FastAPI, client: TestClient, database: Database, storage: FakeStorage) -> Api:
     # One connection per use: each test client has its own event loop.
     engine = create_async_engine(database.api_url, poolclass=NullPool)
     app.dependency_overrides[get_engine] = lambda: engine
     app.dependency_overrides[get_signing_keys] = FakeSigningKeys
+    app.dependency_overrides[get_storage] = lambda: storage
     app.dependency_overrides[today] = lambda: date(2026, 6, 15)
     return Api(client)
 

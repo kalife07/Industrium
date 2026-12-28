@@ -130,8 +130,8 @@ All for landlords.
 | `POST /properties` | Creates a property | `REFERENCE_ALREADY_USED` |
 | `GET /properties/:id` | | |
 | `PATCH /properties/:id` | | `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE` |
-| `DELETE /properties/:id` | Only if nothing refers to it. 204 | `PROPERTY_IN_USE` |
-| `GET /buildings` | Building names already used, A to Z. Filter: `q` | |
+| `DELETE /properties/:id` | Only if nothing refers to it. Unfinished and rejected uploads don't count and are removed with it. 204 | `PROPERTY_IN_USE` |
+| `GET /buildings` | A plain list of the building names already used, A to Z, at most 200. Filter: `q` | |
 
 | Field | Create | Change | Notes |
 |---|---|---|---|
@@ -167,6 +167,16 @@ All for landlords.
 | `emergencyContactName`, `emergencyContactPhone` | optional | optional | |
 | `portalStatus` | — | — | `NONE`, `INVITED` or `ACTIVE` |
 | `balances` | — | — | Per currency: `outstanding`, `overdue`, `credit` |
+
+**Added on 28 December 2026, to be built in phase 5b**
+
+| Endpoint | Does | Errors |
+|---|---|---|
+| `DELETE /tenants/:id` | Deletes a tenant who never had a lease. 204 | `TENANT_IN_USE` |
+| `POST /tenants/:id/archive` | Hides the tenant from the list. Their leases and receipts are kept | `TENANT_HAS_ACTIVE_LEASE` |
+| `POST /tenants/:id/restore` | Shows the tenant in the list again | |
+
+`GET /tenants` leaves archived tenants out unless `archived=true` is sent.
 
 The invitation secret is placed after a `#` in the link, so it never reaches server logs.
 
@@ -350,7 +360,7 @@ All for landlords.
 |---|---|---|
 | `POST /documents/upload-url` | Registers the file and returns `documentId`, `uploadUrl`, `expiresAt`. 201 | `DOCUMENT_TYPE_NOT_UPLOADABLE`, `DOCUMENT_PARENT_INVALID`, `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `TOO_MANY_PHOTOS` |
 | `POST /documents/:id/complete` | Checks the uploaded file and releases it | `FILE_MISSING`, `FILE_REJECTED`, `DOCUMENT_NOT_PENDING` |
-| `GET /documents` | One of `propertyId`, `tenantId`, `leaseId`, `paymentId`, `expenseId`, `ticketId` is required, or `unlinked=true`. Filter: `type` | |
+| `GET /documents` | Only checked files. One of `propertyId`, `tenantId`, `leaseId`, `paymentId`, `expenseId`, `ticketId` is required, or `unlinked=true`. Filter: `type` | |
 | `GET /documents/:id/download-url` | Returns `url` and `expiresAt` | `DOCUMENT_NOT_AVAILABLE` |
 | `DELETE /documents/:id` | Deletes the record and the file. 204 | `DOCUMENT_NOT_DELETABLE` |
 | `POST /document-readings` | Body: `documentId`. Starts reading. 202 | `AI_READING_DISABLED`, `AI_LIMIT_REACHED`, `DOCUMENT_NOT_READABLE`, `DOCUMENT_NOT_AVAILABLE`, `READING_ALREADY_RUNNING` |
@@ -361,13 +371,16 @@ All for landlords.
 
 1. `upload-url` takes `type`, `fileName`, `mimeType`, `sizeBytes`, and the ID of the record the file belongs to. `INVOICE` and `SIGNED_LEASE` can be sent without one, so that AI can read them first.
 2. The browser sends the file straight to storage. The upload link lasts 2 hours, a limit set by Supabase.
-3. `complete` checks the real file type and size and removes location data from photos. A bad file is deleted and `FILE_REJECTED` says why.
+3. `complete` checks the real file type and size and removes location data and other hidden notes. A bad file is deleted, and `FILE_REJECTED` says why in `details.reason`: `WRONG_TYPE`, `TOO_LARGE`, `DAMAGED` or `TOO_MANY_PIXELS` (more than 64 megapixels).
+
+The API writes the checked copy to a new place. Using the upload link again can't change it.
 
 **Rules**
 
-- PDF, JPEG, PNG and WebP, up to 20 MB, and at most 10 photos per ticket. The 10 is my proposal.
+- PDF, JPEG, PNG and WebP, up to 20 MB. Property and ticket photos can't be PDF. There are at most 10 photos per ticket. The 10 is my proposal.
 - Generated contracts and receipts can't be uploaded or deleted.
-- Download links last 5 minutes. Asking for an ID card or passport is logged each time.
+- Property and ticket photos are stored as JPEG, at most 2048 pixels on the longer side, so pages open quickly on a phone. Scans keep their size and quality.
+- Download links last 5 minutes. The `url` of a photo lasts an hour, because a page with photos stays open longer. Asking for an ID card or passport is logged each time.
 
 **Document:** `id`, `type`, `status`, `fileName`, `mimeType`, `sizeBytes`, the six parent IDs, `url` and `createdAt`. `url` is filled in only for property and ticket photos, so lists can show them directly.
 
@@ -459,13 +472,13 @@ Tenants never receive private notes, the owner's details, title-deed details, ex
 | 401 | `NOT_AUTHENTICATED` |
 | 403 | `ACCOUNT_SETUP_REQUIRED`, `ACCOUNT_SUSPENDED`, `ORGANIZATION_SUSPENDED`, `ROLE_NOT_ALLOWED`, `ACCOUNT_NOT_A_TENANT`, `AI_READING_DISABLED` |
 | 404 | `NOT_FOUND`, `CONTRACT_NOT_AVAILABLE`, `EXCHANGE_RATE_NOT_SET` |
-| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
+| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `TENANT_IN_USE`, `TENANT_HAS_ACTIVE_LEASE`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
 | 409, needs confirmation | `PROTECTED_PERIOD_CONFIRMATION_REQUIRED`, `RATE_CONFIRMATION_REQUIRED` |
 | 422 | `VALIDATION_ERROR`, `INVITATION_INVALID`, `OLD_RENT_NOT_SUPPORTED`, `FINAL_PERIOD_AMOUNT_REQUIRED`, `FINAL_PERIOD_AMOUNT_NOT_ALLOWED`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_PROPERTY_MISMATCH`, `BUILDING_NOT_FOUND`, `EXCHANGE_RATE_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `DOCUMENT_TYPE_NOT_UPLOADABLE`, `DOCUMENT_PARENT_INVALID`, `DOCUMENT_NOT_READABLE`, `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `FILE_MISSING`, `FILE_REJECTED`, `TOO_MANY_PHOTOS` |
 | 429 | `AI_LIMIT_REACHED` |
 | 405 | `METHOD_NOT_ALLOWED` |
 | 500 | `INTERNAL_ERROR`, without details |
-| 503 | `DATABASE_UNAVAILABLE`, only on `GET /health`. `AUTH_UNAVAILABLE`, when Supabase's public keys can't be read |
+| 503 | `DATABASE_UNAVAILABLE`, only on `GET /health`. `AUTH_UNAVAILABLE`, when Supabase's public keys can't be read. `STORAGE_UNAVAILABLE`, when the stored files can't be reached |
 
 **What was checked:** correcting a wrong lease, partial charges, redoing a renewal, spending credit on another lease and unlinking a login were run on Supabase's Postgres 17 image with the approved schema (20 checks, all passed). The API itself doesn't exist yet; its rules are tested as each part is built.
 

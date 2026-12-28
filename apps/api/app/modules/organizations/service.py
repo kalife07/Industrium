@@ -61,14 +61,8 @@ async def update(
     session: AsyncSession, request: Request, landlord: LandlordAccount, data: OrganizationUpdate
 ) -> OrganizationOut:
     organization = landlord.organization
-    changes = {
-        field: {"from": getattr(organization, field), "to": value}
-        for field, value in data.model_dump(exclude_unset=True).items()
-        if getattr(organization, field) != value
-    }
+    changes = audit.apply_changes(organization, data)
     if changes:
-        for field, change in changes.items():
-            setattr(organization, field, change["to"])
         await session.flush()
         await session.refresh(organization)
         await audit.record(

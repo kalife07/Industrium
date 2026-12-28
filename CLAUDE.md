@@ -72,7 +72,7 @@ apps/
       money/              # conversion, rounding, allocation
       pdf/templates/      # receipts and leases, per language
       ai/                 # Claude client, versioned prompts, output schemas
-      jobs/               # daily property status refresh
+      jobs/               # daily: ended leases, property status, unfinished uploads
       scripts/            # migration checks, API role password
       seed.py
     migrations/           # Alembic, including row-level security policies
@@ -94,6 +94,7 @@ pnpm db:down        # stop it, keeping the data
 pnpm db:migrate     # apply Alembic migrations, set the app_api role's password, create the file bucket
 pnpm db:check       # migrations up, down, up again; models match them (throwaway database)
 pnpm db:seed        # fictional demo data; running it again replaces the demo organization
+pnpm jobs:daily     # ends renewed leases, refreshes property status, deletes unfinished uploads
 pnpm api:types      # regenerate packages/api-client from OpenAPI
 pnpm test           # test:unit + test:db
 pnpm test:unit      # pytest and Vitest, no database

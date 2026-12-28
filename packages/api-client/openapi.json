@@ -1358,6 +1358,777 @@
         }
       }
     },
+    "/api/v1/leases": {
+      "get": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "List Leases",
+        "operationId": "list_leases",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Pagesize"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LeaseStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "propertyId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Propertyid"
+            }
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenantid"
+            }
+          },
+          {
+            "name": "endsBefore",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Endsbefore"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Create Lease",
+        "description": "A draft. Nothing is owed until it is activated.",
+        "operationId": "create_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}": {
+      "get": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Get Lease",
+        "operationId": "get_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Update Lease",
+        "description": "Drafts only. An existing contract no longer counts, so it must be made again.",
+        "operationId": "update_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/schedule-preview": {
+      "get": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Preview Lease Schedule",
+        "description": "The charges that activating this draft would create.",
+        "operationId": "preview_lease_schedule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          },
+          {
+            "name": "chargesFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Chargesfrom"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/activate": {
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Activate Lease",
+        "operationId": "activate_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseActivate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/renew": {
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Renew Lease",
+        "description": "Returns the new draft. The old lease stays as it is until the new one starts.",
+        "operationId": "renew_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseRenew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/end": {
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "End Lease",
+        "description": "At or after the agreed end.",
+        "operationId": "end_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseEnd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/terminate": {
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Terminate Lease",
+        "description": "Before the agreed end. Rent for periods that hadn't started yet is voided.",
+        "operationId": "terminate_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseTerminate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/cancel": {
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Cancel Lease",
+        "description": "For a lease entered by mistake, or one that never took effect.",
+        "operationId": "cancel_lease",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaseCancel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/contract": {
+      "post": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "Create Lease Contract",
+        "description": "The bilingual PDF. Its template is a draft until a lawyer has approved the wording.",
+        "operationId": "create_lease_contract",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContractRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leases/{lease_id}/rent-charges": {
+      "get": {
+        "tags": [
+          "leases"
+        ],
+        "summary": "List Rent Charges",
+        "description": "In order, including voided ones.",
+        "operationId": "list_rent_charges",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lease Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Pagesize"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentChargeList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/upload-url": {
       "post": {
         "tags": [
@@ -1917,6 +2688,23 @@
         ],
         "title": "CombinedUsd"
       },
+      "ContractRequest": {
+        "properties": {
+          "languagePair": {
+            "$ref": "#/components/schemas/LanguagePair"
+          },
+          "prevailingLanguage": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "languagePair",
+          "prevailingLanguage"
+        ],
+        "title": "ContractRequest"
+      },
       "Currency": {
         "type": "string",
         "enum": [
@@ -2335,6 +3123,62 @@
         ],
         "title": "IncomeByMonth"
       },
+      "LanguagePair": {
+        "type": "string",
+        "enum": [
+          "AR_FR",
+          "AR_EN"
+        ],
+        "title": "LanguagePair"
+      },
+      "LeaseActivate": {
+        "properties": {
+          "signedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedon"
+          },
+          "chargesFrom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chargesfrom",
+            "description": "Periods that start earlier were settled outside the app"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LeaseActivate"
+      },
+      "LeaseCancel": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "LeaseCancel"
+      },
       "LeaseCounts": {
         "properties": {
           "endingWithin90Days": {
@@ -2353,6 +3197,347 @@
         ],
         "title": "LeaseCounts"
       },
+      "LeaseCreate": {
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Propertyid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenantid"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "signedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedon"
+          },
+          "isSeasonal": {
+            "type": "boolean",
+            "title": "Isseasonal"
+          },
+          "rentAmount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+            "title": "Rentamount",
+            "description": "Per payment period",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "paymentFrequency": {
+            "$ref": "#/components/schemas/PaymentFrequency"
+          },
+          "finalPeriodAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalperiodamount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "propertyId",
+          "tenantId",
+          "startDate",
+          "endDate",
+          "isSeasonal",
+          "rentAmount",
+          "currency",
+          "paymentFrequency"
+        ],
+        "title": "LeaseCreate"
+      },
+      "LeaseEnd": {
+        "properties": {
+          "confirmProtectedPeriod": {
+            "type": "boolean",
+            "title": "Confirmprotectedperiod",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LeaseEnd"
+      },
+      "LeaseList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/LeaseOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "LeaseList"
+      },
+      "LeaseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LeaseStatus"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Propertyid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenantid"
+          },
+          "previousLeaseId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previousleaseid"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "signedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedon"
+          },
+          "protectedEndDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protectedenddate"
+          },
+          "terminatedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terminatedon"
+          },
+          "isSeasonal": {
+            "type": "boolean",
+            "title": "Isseasonal"
+          },
+          "rentAmount": {
+            "type": "string",
+            "title": "Rentamount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "paymentFrequency": {
+            "$ref": "#/components/schemas/PaymentFrequency"
+          },
+          "finalPeriodAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalperiodamount"
+          },
+          "templateVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templateversion"
+          },
+          "languagePair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LanguagePair"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prevailingLanguage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          },
+          "property": {
+            "$ref": "#/components/schemas/PropertyRef"
+          },
+          "tenant": {
+            "$ref": "#/components/schemas/TenantRef"
+          },
+          "renewalLeaseId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renewalleaseid"
+          },
+          "yearlyRent": {
+            "type": "string",
+            "title": "Yearlyrent",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "contractDocumentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contractdocumentid"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/LeaseWarning"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "propertyId",
+          "tenantId",
+          "previousLeaseId",
+          "startDate",
+          "endDate",
+          "signedOn",
+          "protectedEndDate",
+          "terminatedOn",
+          "isSeasonal",
+          "rentAmount",
+          "currency",
+          "paymentFrequency",
+          "finalPeriodAmount",
+          "templateVersion",
+          "languagePair",
+          "prevailingLanguage",
+          "createdAt",
+          "updatedAt",
+          "property",
+          "tenant",
+          "renewalLeaseId",
+          "yearlyRent",
+          "contractDocumentId",
+          "warnings"
+        ],
+        "title": "LeaseOut"
+      },
       "LeaseRef": {
         "properties": {
           "id": {
@@ -2366,6 +3551,190 @@
           "id"
         ],
         "title": "LeaseRef"
+      },
+      "LeaseRenew": {
+        "properties": {
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "rentAmount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+            "title": "Rentamount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate",
+            "description": "The day after the old lease, unless given"
+          },
+          "signedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedon"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "paymentFrequency": {
+            "$ref": "#/components/schemas/PaymentFrequency"
+          },
+          "finalPeriodAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalperiodamount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "endDate",
+          "rentAmount"
+        ],
+        "title": "LeaseRenew",
+        "description": "What is left out is copied from the old lease, except a shorter last period's amount."
+      },
+      "LeaseStatus": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "ACTIVE",
+          "ENDED",
+          "TERMINATED",
+          "CANCELLED"
+        ],
+        "title": "LeaseStatus"
+      },
+      "LeaseTerminate": {
+        "properties": {
+          "terminatedOn": {
+            "type": "string",
+            "format": "date",
+            "title": "Terminatedon"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "confirmProtectedPeriod": {
+            "type": "boolean",
+            "title": "Confirmprotectedperiod",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "terminatedOn",
+          "reason"
+        ],
+        "title": "LeaseTerminate"
+      },
+      "LeaseUpdate": {
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Propertyid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenantid"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "signedOn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedon"
+          },
+          "isSeasonal": {
+            "type": "boolean",
+            "title": "Isseasonal"
+          },
+          "rentAmount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+            "title": "Rentamount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "paymentFrequency": {
+            "$ref": "#/components/schemas/PaymentFrequency"
+          },
+          "finalPeriodAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalperiodamount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LeaseUpdate"
+      },
+      "LeaseWarning": {
+        "type": "string",
+        "enum": [
+          "ENDS_INSIDE_PROTECTED_PERIOD",
+          "RENT_CHANGED_INSIDE_PROTECTED_PERIOD",
+          "REGISTRATION_NEEDED",
+          "PAST_AGREED_END"
+        ],
+        "title": "LeaseWarning"
       },
       "LeasedProperty": {
         "properties": {
@@ -2878,6 +4247,64 @@
           "total"
         ],
         "title": "PageMeta"
+      },
+      "PaymentFrequency": {
+        "type": "string",
+        "enum": [
+          "MONTHLY",
+          "QUARTERLY",
+          "SEMI_ANNUAL",
+          "ANNUAL"
+        ],
+        "title": "PaymentFrequency"
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": [
+          "UNPAID",
+          "PARTIAL",
+          "PAID"
+        ],
+        "title": "PaymentStatus"
+      },
+      "PlannedCharge": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodstart"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodend"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Duedate"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "500.00"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "sequence",
+          "periodStart",
+          "periodEnd",
+          "dueDate",
+          "amount"
+        ],
+        "title": "PlannedCharge"
       },
       "PropertyCreate": {
         "properties": {
@@ -3634,6 +5061,160 @@
         "type": "object",
         "title": "PropertyUpdate"
       },
+      "RentChargeList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/RentChargeOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "RentChargeList"
+      },
+      "RentChargeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leaseid"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodstart"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodend"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Duedate"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "paidAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paidamount"
+          },
+          "outstandingAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outstandingamount"
+          },
+          "paymentStatus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isOverdue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isoverdue"
+          },
+          "voidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voidedat"
+          },
+          "voidReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voidreason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "leaseId",
+          "sequence",
+          "periodStart",
+          "periodEnd",
+          "dueDate",
+          "amount",
+          "currency",
+          "paidAmount",
+          "outstandingAmount",
+          "paymentStatus",
+          "isOverdue",
+          "voidedAt",
+          "voidReason"
+        ],
+        "title": "RentChargeOut",
+        "description": "The four calculated fields are null on a voided charge."
+      },
       "RentTotals": {
         "properties": {
           "currency": {
@@ -3686,6 +5267,34 @@
           "TENANT"
         ],
         "title": "Role"
+      },
+      "SchedulePreview": {
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedCharge"
+            },
+            "type": "array",
+            "title": "Charges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "total",
+          "charges"
+        ],
+        "title": "SchedulePreview"
       },
       "Summary": {
         "properties": {

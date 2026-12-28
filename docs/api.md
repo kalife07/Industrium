@@ -195,16 +195,16 @@ All for landlords.
 | Endpoint | Does | Errors |
 |---|---|---|
 | `GET /leases` | Filters: `status`, `propertyId`, `tenantId`, `endsBefore`. Latest start first | |
-| `POST /leases` | Saves a draft. Accepts `readingId` (section 11) | `OLD_RENT_NOT_SUPPORTED`, `FINAL_PERIOD_AMOUNT_REQUIRED`, `FINAL_PERIOD_AMOUNT_NOT_ALLOWED`, `READING_NOT_OPEN` |
+| `POST /leases` | Saves a draft. Accepts `readingId` (section 11) from phase 5h | `TENANT_ARCHIVED`, `OLD_RENT_NOT_SUPPORTED`, `FINAL_PERIOD_AMOUNT_REQUIRED`, `FINAL_PERIOD_AMOUNT_NOT_ALLOWED`, `READING_NOT_OPEN` |
 | `GET /leases/:id` | | |
 | `PATCH /leases/:id` | Drafts only | `LEASE_NOT_DRAFT`, and those of `POST` |
 | `GET /leases/:id/schedule-preview` | The charges that activation would create. Optional: `chargesFrom` | `LEASE_NOT_DRAFT` |
-| `POST /leases/:id/activate` | Creates the charges | `LEASE_NOT_DRAFT`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_DATES_OVERLAP`, `PROPERTY_STILL_OCCUPIED` |
+| `POST /leases/:id/activate` | Creates the charges | `LEASE_NOT_DRAFT`, `TENANT_ARCHIVED`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_DATES_OVERLAP`, `PROPERTY_STILL_OCCUPIED` |
 | `POST /leases/:id/renew` | Creates a new draft lease. 201 | `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, and those of `POST` |
 | `POST /leases/:id/end` | At or after the agreed end | `LEASE_NOT_ACTIVE`, `LEASE_NOT_YET_ENDED`, `PROTECTED_PERIOD_CONFIRMATION_REQUIRED` |
-| `POST /leases/:id/terminate` | Before the agreed end | `LEASE_NOT_ACTIVE`, `LEASE_PAST_END`, `PROTECTED_PERIOD_CONFIRMATION_REQUIRED` |
-| `POST /leases/:id/cancel` | For a lease entered by mistake, or one that never took effect | `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS` |
-| `POST /leases/:id/contract` | Creates the bilingual PDF. 201 with the document | `LEASE_NOT_DRAFT` |
+| `POST /leases/:id/terminate` | Before the agreed end | `LEASE_NOT_ACTIVE`, `LEASE_PAST_END`, `LEASE_ALREADY_RENEWED`, `PROTECTED_PERIOD_CONFIRMATION_REQUIRED` |
+| `POST /leases/:id/cancel` | For a lease entered by mistake, or one that never took effect | `LEASE_NOT_CANCELLABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_HAS_PAYMENTS` |
+| `POST /leases/:id/contract` | Creates the bilingual PDF. 201 with the document | `LEASE_NOT_DRAFT`, `PDF_UNAVAILABLE` |
 | `GET /leases/:id/rent-charges` | In order, including voided ones | |
 
 | Field | Create | Change (draft) | Notes |
@@ -219,7 +219,7 @@ All for landlords.
 | `finalPeriodAmount` | depends | depends | Required when the last period is shorter, refused otherwise |
 | `protectedEndDate` | — | — | Calculated. `null` for seasonal leases |
 | `terminatedOn` | — | — | |
-| `templateVersion`, `languagePair`, `prevailingLanguage` | — | — | Set by `/contract`. Cleared if the draft is edited, so an outdated contract isn't used |
+| `templateVersion`, `languagePair`, `prevailingLanguage` | — | — | Set by `/contract`. Cleared if the draft is edited, so an outdated contract isn't used. Entering `signedOn` alone clears nothing, because the contract leaves that date blank to fill in by hand |
 | `contractDocumentId` | — | — | The current contract, or `null` |
 | `warnings` | — | — | See below |
 
@@ -234,7 +234,11 @@ All for landlords.
 | `cancel` | `reason` required | A draft, or an active lease without a valid payment. All its charges are voided. If this renewal had ended the previous lease, that lease is active again |
 | `contract` | `languagePair`, `prevailingLanguage` required | Marked as a draft template until a lawyer approves the wording |
 
-- `PROPERTY_STILL_OCCUPIED` means an earlier lease on the property is past its end but nobody has closed it.
+- `PROPERTY_STILL_OCCUPIED` means an earlier lease on the property is past its end but nobody has closed it. `details` has its `leaseId`.
+- `LEASE_ALREADY_RENEWED` on `terminate` and `cancel` means the renewal is already active, so it has to be cancelled first. `details` has its `leaseId`.
+- `FINAL_PERIOD_AMOUNT_REQUIRED` gives the shorter period as `periodStart` and `periodEnd`.
+- `TENANT_ARCHIVED` means the tenant has to be restored first.
+- Dates can't be later than 31/12/2100, and LBP amounts can't have decimals.
 - When a renewal is activated and has already started, the old lease becomes `ENDED` at once. Otherwise the daily job does it on the start date.
 - `end` and `terminate` return `PROTECTED_PERIOD_CONFIRMATION_REQUIRED` with the protected end date until `confirmProtectedPeriod` is `true`.
 
@@ -246,6 +250,8 @@ All for landlords.
 | `RENT_CHANGED_INSIDE_PROTECTED_PERIOD` | A renewal starts inside the protected period with a higher yearly rent or another currency |
 | `REGISTRATION_NEEDED` | The lease is longer than three years |
 | `PAST_AGREED_END` | It is still active after its agreed end |
+
+**Schedule preview:** `currency`, `total` and `charges`, each with `sequence`, `periodStart`, `periodEnd`, `dueDate` and `amount`.
 
 **Rent charge:** `id`, `leaseId`, `sequence`, `periodStart`, `periodEnd`, `dueDate`, `amount`, `currency`, `paidAmount`, `outstandingAmount`, `paymentStatus` (`UNPAID`, `PARTIAL`, `PAID`), `isOverdue`, `voidedAt`, `voidReason`. The four calculated fields are `null` on a voided charge.
 
@@ -480,13 +486,13 @@ Tenants never receive private notes, the owner's details, title-deed details, ex
 | 401 | `NOT_AUTHENTICATED` |
 | 403 | `ACCOUNT_SETUP_REQUIRED`, `ACCOUNT_SUSPENDED`, `ORGANIZATION_SUSPENDED`, `ROLE_NOT_ALLOWED`, `ACCOUNT_NOT_A_TENANT`, `AI_READING_DISABLED` |
 | 404 | `NOT_FOUND`, `CONTRACT_NOT_AVAILABLE`, `EXCHANGE_RATE_NOT_SET` |
-| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `TENANT_IN_USE`, `TENANT_HAS_ACTIVE_LEASE`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
+| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `TENANT_IN_USE`, `TENANT_HAS_ACTIVE_LEASE`, `TENANT_ARCHIVED`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
 | 409, needs confirmation | `PROTECTED_PERIOD_CONFIRMATION_REQUIRED`, `RATE_CONFIRMATION_REQUIRED` |
 | 422 | `VALIDATION_ERROR`, `INVITATION_INVALID`, `OLD_RENT_NOT_SUPPORTED`, `FINAL_PERIOD_AMOUNT_REQUIRED`, `FINAL_PERIOD_AMOUNT_NOT_ALLOWED`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_PROPERTY_MISMATCH`, `BUILDING_NOT_FOUND`, `EXCHANGE_RATE_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `DOCUMENT_TYPE_NOT_UPLOADABLE`, `DOCUMENT_PARENT_INVALID`, `DOCUMENT_NOT_READABLE`, `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `FILE_MISSING`, `FILE_REJECTED`, `TOO_MANY_PHOTOS` |
 | 429 | `AI_LIMIT_REACHED` |
 | 405 | `METHOD_NOT_ALLOWED` |
 | 500 | `INTERNAL_ERROR`, without details |
-| 503 | `DATABASE_UNAVAILABLE`, only on `GET /health`. `AUTH_UNAVAILABLE`, when Supabase's public keys can't be read. `STORAGE_UNAVAILABLE`, when the stored files can't be reached |
+| 503 | `DATABASE_UNAVAILABLE`, only on `GET /health`. `AUTH_UNAVAILABLE`, when Supabase's public keys can't be read. `STORAGE_UNAVAILABLE`, when the stored files can't be reached. `PDF_UNAVAILABLE`, when a PDF can't be made |
 
 **What was checked:** correcting a wrong lease, partial charges, redoing a renewal, spending credit on another lease and unlinking a login were run on Supabase's Postgres 17 image with the approved schema (20 checks, all passed). The API itself doesn't exist yet; its rules are tested as each part is built.
 

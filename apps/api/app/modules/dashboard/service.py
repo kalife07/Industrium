@@ -27,18 +27,16 @@ from app.modules.dashboard.schemas import (
     EndingLeaseList,
     IncomeByMonth,
     LeaseCounts,
-    LeaseRef,
     MonthIncome,
     Occupancy,
     OverdueList,
     OverdueRent,
-    PropertyRef,
     RentTotals,
     Summary,
-    TenantRef,
     TicketCounts,
 )
 from app.modules.leases.schedule import add_months
+from app.modules.leases.schemas import LeaseRef, PropertyRef, TenantRef
 from app.money.conversion import CENT, total_in_usd
 
 ENDING_SOON = timedelta(days=90)

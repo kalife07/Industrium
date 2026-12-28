@@ -22,11 +22,14 @@ from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.storage import get_storage
 from app.models import Base
+from app.pdf.markup import Html
+from app.pdf.printer import Printer, get_printer
 from app.scripts.rows import add_in_order
 from app.scripts.throwaway import plain, run, throwaway_database, with_name
 from tests.db.connection import Connection
 from tests.db.fake_storage import FakeStorage
 from tests.db.world import World
+from tests.images import PDF
 from tests.tokens import FakeSigningKeys, claims, sign
 
 NAME = "industrium_test"
@@ -182,13 +185,36 @@ def storage() -> FakeStorage:
     return FakeStorage()
 
 
+class FakePrinter(Printer):
+    """Keeps the pages. The browser tests make a real PDF."""
+
+    def __init__(self) -> None:
+        self.pages: list[Html] = []
+
+    async def pdf(self, page: Html) -> bytes:
+        self.pages.append(page)
+        return PDF
+
+
 @pytest.fixture
-def api(app: FastAPI, client: TestClient, database: Database, storage: FakeStorage) -> Api:
+def printer() -> FakePrinter:
+    return FakePrinter()
+
+
+@pytest.fixture
+def api(
+    app: FastAPI,
+    client: TestClient,
+    database: Database,
+    storage: FakeStorage,
+    printer: FakePrinter,
+) -> Api:
     # One connection per use: each test client has its own event loop.
     engine = create_async_engine(database.api_url, poolclass=NullPool)
     app.dependency_overrides[get_engine] = lambda: engine
     app.dependency_overrides[get_signing_keys] = FakeSigningKeys
     app.dependency_overrides[get_storage] = lambda: storage
+    app.dependency_overrides[get_printer] = lambda: printer
     app.dependency_overrides[today] = lambda: date(2026, 6, 15)
     return Api(client)
 

@@ -1,11 +1,36 @@
 import { describe, expect, it } from "vitest";
 
-import { toDecimalText, westernDigits } from "./digits";
+import { toAmountText, toDecimalText, westernDigits } from "./digits";
 
 describe("westernDigits", () => {
   it("turns Arabic and Persian digits into 0-9", () => {
     expect(westernDigits("٠١٢٣٤٥٦٧٨٩ ۰۱۲۳۴۵۶۷۸۹ A1")).toBe("0123456789 0123456789 A1");
   });
+});
+
+describe("toAmountText", () => {
+  it.each([
+    ["500", "500"],
+    ["500.5", "500.5"],
+    ["1250,50", "1250.50"],
+    ["1,200", "1200"],
+    ["1.200", "1200"],
+    ["45,000,000", "45000000"],
+    ["45 000 000", "45000000"],
+    ["٤٥٬٠٠٠٬٠٠٠", "45000000"],
+    ["١٬٢٥٠٫٥٠", "1250.50"],
+    ["1,200.50", "1200.50"],
+    ["1.200,5", "1200.5"],
+  ])("reads %s", (input, expected) => {
+    expect(toAmountText(input)).toBe(expected);
+  });
+
+  it.each(["", "abc", "-5", "1,20,000", "0,500", "1,2345", "1,200,50", "1.200.50", "1,200,5000"])(
+    "refuses %s",
+    (input) => {
+      expect(toAmountText(input)).toBeNull();
+    },
+  );
 });
 
 describe("toDecimalText", () => {

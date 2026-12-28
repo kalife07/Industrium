@@ -18,6 +18,7 @@ pnpm install
 uv sync --directory apps/api
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
+uv run --directory apps/api playwright install --only-shell chromium   # prints the PDFs
 pnpm db:up        # the first run downloads the Supabase images
 pnpm db:migrate
 pnpm db:seed      # demo data; it prints the demo login

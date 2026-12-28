@@ -297,6 +297,205 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Leases */
+        get: operations["list_leases"];
+        put?: never;
+        /**
+         * Create Lease
+         * @description A draft. Nothing is owed until it is activated.
+         */
+        post: operations["create_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lease */
+        get: operations["get_lease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Lease
+         * @description Drafts only. An existing contract no longer counts, so it must be made again.
+         */
+        patch: operations["update_lease"];
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/schedule-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Lease Schedule
+         * @description The charges that activating this draft would create.
+         */
+        get: operations["preview_lease_schedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Lease */
+        post: operations["activate_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Lease
+         * @description Returns the new draft. The old lease stays as it is until the new one starts.
+         */
+        post: operations["renew_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End Lease
+         * @description At or after the agreed end.
+         */
+        post: operations["end_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/terminate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terminate Lease
+         * @description Before the agreed end. Rent for periods that hadn't started yet is voided.
+         */
+        post: operations["terminate_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Lease
+         * @description For a lease entered by mistake, or one that never took effect.
+         */
+        post: operations["cancel_lease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Lease Contract
+         * @description The bilingual PDF. Its template is a draft until a lawyer has approved the wording.
+         */
+        post: operations["create_lease_contract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{lease_id}/rent-charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rent Charges
+         * @description In order, including voided ones.
+         */
+        get: operations["list_rent_charges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/upload-url": {
         parameters: {
             query?: never;
@@ -456,6 +655,11 @@ export interface components {
             outstanding: string | null;
             /** Overdue */
             overdue: string | null;
+        };
+        /** ContractRequest */
+        ContractRequest: {
+            languagePair: components["schemas"]["LanguagePair"];
+            prevailingLanguage: components["schemas"]["Locale"];
         };
         /**
          * Currency
@@ -619,12 +823,158 @@ export interface components {
             /** Months */
             months: components["schemas"]["MonthIncome"][];
         };
+        /**
+         * LanguagePair
+         * @enum {string}
+         */
+        LanguagePair: "AR_FR" | "AR_EN";
+        /** LeaseActivate */
+        LeaseActivate: {
+            /** Signedon */
+            signedOn?: string | null;
+            /**
+             * Chargesfrom
+             * @description Periods that start earlier were settled outside the app
+             */
+            chargesFrom?: string | null;
+        };
+        /** LeaseCancel */
+        LeaseCancel: {
+            /** Reason */
+            reason: string;
+        };
         /** LeaseCounts */
         LeaseCounts: {
             /** Endingwithin90Days */
             endingWithin90Days: number;
             /** Pastend */
             pastEnd: number;
+        };
+        /** LeaseCreate */
+        LeaseCreate: {
+            /**
+             * Propertyid
+             * Format: uuid
+             */
+            propertyId: string;
+            /**
+             * Tenantid
+             * Format: uuid
+             */
+            tenantId: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            /** Signedon */
+            signedOn?: string | null;
+            /** Isseasonal */
+            isSeasonal: boolean;
+            /**
+             * Rentamount
+             * @description Per payment period
+             * @example 500.00
+             */
+            rentAmount: string;
+            currency: components["schemas"]["Currency"];
+            paymentFrequency: components["schemas"]["PaymentFrequency"];
+            /** Finalperiodamount */
+            finalPeriodAmount?: string | null;
+        };
+        /** LeaseEnd */
+        LeaseEnd: {
+            /**
+             * Confirmprotectedperiod
+             * @default false
+             */
+            confirmProtectedPeriod: boolean;
+        };
+        /** LeaseList */
+        LeaseList: {
+            /** Data */
+            data: components["schemas"]["LeaseOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** LeaseOut */
+        LeaseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["LeaseStatus"];
+            /**
+             * Propertyid
+             * Format: uuid
+             */
+            propertyId: string;
+            /**
+             * Tenantid
+             * Format: uuid
+             */
+            tenantId: string;
+            /** Previousleaseid */
+            previousLeaseId: string | null;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            /** Signedon */
+            signedOn: string | null;
+            /** Protectedenddate */
+            protectedEndDate: string | null;
+            /** Terminatedon */
+            terminatedOn: string | null;
+            /** Isseasonal */
+            isSeasonal: boolean;
+            /**
+             * Rentamount
+             * @example 500.00
+             */
+            rentAmount: string;
+            currency: components["schemas"]["Currency"];
+            paymentFrequency: components["schemas"]["PaymentFrequency"];
+            /** Finalperiodamount */
+            finalPeriodAmount: string | null;
+            /** Templateversion */
+            templateVersion: string | null;
+            languagePair: components["schemas"]["LanguagePair"] | null;
+            prevailingLanguage: components["schemas"]["Locale"] | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+            property: components["schemas"]["PropertyRef"];
+            tenant: components["schemas"]["TenantRef"];
+            /** Renewalleaseid */
+            renewalLeaseId: string | null;
+            /**
+             * Yearlyrent
+             * @example 500.00
+             */
+            yearlyRent: string;
+            /** Contractdocumentid */
+            contractDocumentId: string | null;
+            /** Warnings */
+            warnings: components["schemas"]["LeaseWarning"][];
         };
         /** LeaseRef */
         LeaseRef: {
@@ -634,6 +984,95 @@ export interface components {
              */
             id: string;
         };
+        /**
+         * LeaseRenew
+         * @description What is left out is copied from the old lease, except a shorter last period's amount.
+         */
+        LeaseRenew: {
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            /**
+             * Rentamount
+             * @example 500.00
+             */
+            rentAmount: string;
+            /**
+             * Startdate
+             * Format: date
+             * @description The day after the old lease, unless given
+             */
+            startDate?: string;
+            /** Signedon */
+            signedOn?: string | null;
+            currency?: components["schemas"]["Currency"];
+            paymentFrequency?: components["schemas"]["PaymentFrequency"];
+            /** Finalperiodamount */
+            finalPeriodAmount?: string | null;
+        };
+        /**
+         * LeaseStatus
+         * @enum {string}
+         */
+        LeaseStatus: "DRAFT" | "ACTIVE" | "ENDED" | "TERMINATED" | "CANCELLED";
+        /** LeaseTerminate */
+        LeaseTerminate: {
+            /**
+             * Terminatedon
+             * Format: date
+             */
+            terminatedOn: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Confirmprotectedperiod
+             * @default false
+             */
+            confirmProtectedPeriod: boolean;
+        };
+        /** LeaseUpdate */
+        LeaseUpdate: {
+            /**
+             * Propertyid
+             * Format: uuid
+             */
+            propertyId?: string;
+            /**
+             * Tenantid
+             * Format: uuid
+             */
+            tenantId?: string;
+            /**
+             * Startdate
+             * Format: date
+             */
+            startDate?: string;
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate?: string;
+            /** Signedon */
+            signedOn?: string | null;
+            /** Isseasonal */
+            isSeasonal?: boolean;
+            /**
+             * Rentamount
+             * @example 500.00
+             */
+            rentAmount?: string;
+            currency?: components["schemas"]["Currency"];
+            paymentFrequency?: components["schemas"]["PaymentFrequency"];
+            /** Finalperiodamount */
+            finalPeriodAmount?: string | null;
+        };
+        /**
+         * LeaseWarning
+         * @enum {string}
+         */
+        LeaseWarning: "ENDS_INSIDE_PROTECTED_PERIOD" | "RENT_CHANGED_INSIDE_PROTECTED_PERIOD" | "REGISTRATION_NEEDED" | "PAST_AGREED_END";
         /** LeasedProperty */
         LeasedProperty: {
             /**
@@ -808,6 +1247,41 @@ export interface components {
             pageSize: number;
             /** Total */
             total: number;
+        };
+        /**
+         * PaymentFrequency
+         * @enum {string}
+         */
+        PaymentFrequency: "MONTHLY" | "QUARTERLY" | "SEMI_ANNUAL" | "ANNUAL";
+        /**
+         * PaymentStatus
+         * @enum {string}
+         */
+        PaymentStatus: "UNPAID" | "PARTIAL" | "PAID";
+        /** PlannedCharge */
+        PlannedCharge: {
+            /** Sequence */
+            sequence: number;
+            /**
+             * Periodstart
+             * Format: date
+             */
+            periodStart: string;
+            /**
+             * Periodend
+             * Format: date
+             */
+            periodEnd: string;
+            /**
+             * Duedate
+             * Format: date
+             */
+            dueDate: string;
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
         };
         /** PropertyCreate */
         PropertyCreate: {
@@ -995,6 +1469,62 @@ export interface components {
             /** Hasstorage */
             hasStorage?: boolean;
         };
+        /** RentChargeList */
+        RentChargeList: {
+            /** Data */
+            data: components["schemas"]["RentChargeOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /**
+         * RentChargeOut
+         * @description The four calculated fields are null on a voided charge.
+         */
+        RentChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Leaseid
+             * Format: uuid
+             */
+            leaseId: string;
+            /** Sequence */
+            sequence: number;
+            /**
+             * Periodstart
+             * Format: date
+             */
+            periodStart: string;
+            /**
+             * Periodend
+             * Format: date
+             */
+            periodEnd: string;
+            /**
+             * Duedate
+             * Format: date
+             */
+            dueDate: string;
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
+            currency: components["schemas"]["Currency"];
+            /** Paidamount */
+            paidAmount: string | null;
+            /** Outstandingamount */
+            outstandingAmount: string | null;
+            paymentStatus: components["schemas"]["PaymentStatus"] | null;
+            /** Isoverdue */
+            isOverdue: boolean | null;
+            /** Voidedat */
+            voidedAt: string | null;
+            /** Voidreason */
+            voidReason: string | null;
+        };
         /** RentTotals */
         RentTotals: {
             currency: components["schemas"]["Currency"];
@@ -1024,6 +1554,17 @@ export interface components {
          * @enum {string}
          */
         Role: "ADMIN" | "LANDLORD" | "TENANT";
+        /** SchedulePreview */
+        SchedulePreview: {
+            currency: components["schemas"]["Currency"];
+            /**
+             * Total
+             * @example 500.00
+             */
+            total: string;
+            /** Charges */
+            charges: components["schemas"]["PlannedCharge"][];
+        };
         /** Summary */
         Summary: {
             /**
@@ -1974,6 +2515,418 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_leases: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: components["schemas"]["LeaseStatus"] | null;
+                propertyId?: string | null;
+                tenantId?: string | null;
+                endsBefore?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_lease_schedule: {
+        parameters: {
+            query?: {
+                chargesFrom?: string | null;
+            };
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseActivate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renew_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseRenew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseEnd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    terminate_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseTerminate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_lease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_lease_contract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rent_charges: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentChargeList"];
                 };
             };
             /** @description Validation Error */

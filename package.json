@@ -13,6 +13,7 @@
     "db:migrate": "uv run --directory apps/api alembic upgrade head && uv run --directory apps/api python -m app.scripts.api_role && uv run --directory apps/api python -m app.scripts.storage_bucket",
     "db:check": "uv run --directory apps/api python -m app.scripts.db_check",
     "db:seed": "uv run --directory apps/api python -m app.seed",
+    "jobs:daily": "uv run --directory apps/api python -m app.jobs.daily",
     "api:types": "uv run --directory apps/api python -m app.openapi ../../packages/api-client/openapi.json && openapi-typescript packages/api-client/openapi.json -o packages/api-client/schema.d.ts",
     "test": "pnpm test:unit && pnpm test:db",
     "test:unit": "pnpm --filter web test && uv run --directory apps/api pytest -m \"not db\"",

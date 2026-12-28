@@ -188,6 +188,7 @@ The contract. One property and one tenant per lease.
 | `end_date` | date | yes |  | Last day included |
 | `protected_end_date` | date |  |  | Start + 3 years − 1 day. Empty only for seasonal leases |
 | `terminated_on` | date |  |  | Last day, when ended early |
+| `ended_by_renewal` | boolean | yes | `false` | The start of its renewal ended it, so cancelling that renewal makes it active again. Only for `ENDED`. Added in migration 0003 |
 | `is_seasonal` | boolean | yes | `false` | Chosen by the landlord, never guessed from the property type |
 | `rent_amount` | numeric(18,2) | yes |  | Due **per payment period** |
 | `currency` | text | yes |  | `USD`, `LBP` |
@@ -457,10 +458,10 @@ DRAFT ──activate──> ACTIVE ──end────────> ENDED
 | Step | What happens |
 |---|---|
 | Activate | Creates the rent charges, from a chosen date if the lease started before the landlord used the app. Fails if the dates overlap another lease on that property |
-| Renew | Creates a new lease linked by `previous_lease_id`. The old one becomes `ENDED` when the new one starts |
+| Renew | Creates a new lease linked by `previous_lease_id`. The old one becomes `ENDED` when the new one starts, and `ended_by_renewal` records why |
 | End | At or after the agreed end. The app never does this by itself unless a renewal has started |
 | Terminate | Before the agreed end. Voids charges for periods that start after `terminated_on`; the current period stays due in full |
-| Cancel | For a lease entered by mistake, or one that never took effect. Voids all charges. Refused while the lease has a valid payment |
+| Cancel | For a lease entered by mistake, or one that never took effect. Voids all charges. Refused while the lease has a valid payment or an active renewal |
 
 **Charge dates** are always counted from the lease start. A monthly lease starting on 31 August 2027 is due on 31/08, 30/09, 31/10, 30/11, 31/12, 31/01, 29/02 and 31/03.
 
@@ -478,6 +479,8 @@ DRAFT ──activate──> ACTIVE ──end────────> ENDED
 - It currently applies to offices and shops too, which is also a question for the lawyer.
 
 **Property status:** `RENTED` while an active lease has started, including one past its agreed end that nobody has closed. Otherwise it is `VACANT`, unless the landlord set `UNDER_RENOVATION`. It is updated with each lease change and once a day.
+
+**The daily job** (`pnpm jobs:daily`) runs shortly after midnight in Beirut. It ends leases whose renewal has started, updates the property status, and deletes uploads that were not finished within a day. Running it twice changes nothing.
 
 **Checked by the API, not the database**
 

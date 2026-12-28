@@ -30,16 +30,17 @@ def apply_changes(
 
 async def record(
     session: AsyncSession,
-    request: Request,
+    request: Request | None,
     *,
     organization_id: UUID,
-    actor_user_id: UUID,
+    actor_user_id: UUID | None,
     action: str,
     entity_type: str,
     entity_id: UUID,
     changes: dict[str, Any] | None = None,
 ) -> None:
-    """Never pass ID numbers, tokens or file paths in `changes`.
+    """Never pass ID numbers, tokens or file paths in `changes`. The daily job has no request and
+    no user.
 
     The API may add audit rows but not read them, so this must not ask for the row back.
     """
@@ -53,7 +54,7 @@ async def record(
             entity_type=entity_type,
             entity_id=entity_id,
             changes=changes,
-            request_id=request.state.request_id,
+            request_id=request and request.state.request_id,
         )
         .inline()
     )

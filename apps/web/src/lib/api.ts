@@ -37,12 +37,24 @@ type RequestBody<P extends keyof paths, M extends Method> = paths[P][M] extends 
 export class ApiError extends Error {
   constructor(
     readonly code: string,
-    readonly fields: { field: string; code: string }[] = [],
-    /** Why a file was rejected. */
-    readonly reason?: string,
+    /** Different for each code. See docs/api.md. */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(code);
     this.name = "ApiError";
+  }
+
+  /** Of `VALIDATION_ERROR`. */
+  get fields(): { field: string; code: string }[] {
+    return Array.isArray(this.details.fields)
+      ? (this.details.fields as { field: string; code: string }[])
+      : [];
+  }
+
+  /** A detail that is a text, such as a date, or "" when there is none. */
+  detail(name: string): string {
+    const value = this.details[name];
+    return typeof value === "string" ? value : "";
   }
 }
 
@@ -70,11 +82,7 @@ async function send(method: Method, path: string, body?: unknown, seconds = 10):
   }
   if (response.ok) return answer;
   const { code, details } = answer as Schemas["ErrorResponse"];
-  throw new ApiError(
-    code,
-    details?.fields as ApiError["fields"] | undefined,
-    details?.reason as string | undefined,
-  );
+  throw new ApiError(code, details);
 }
 
 function fill(path: string, values: Record<string, string> = {}): string {
@@ -126,6 +134,24 @@ export async function orNotFound<T>(request: Promise<T>): Promise<T> {
     }
     throw error;
   }
+}
+
+/** All pages of a list, for example to choose from. */
+export async function everyPage<T>(
+  getPage: (page: { page: number; pageSize: number }) => Promise<{
+    data: T[];
+    meta: Schemas["PageMeta"];
+  }>,
+): Promise<T[]> {
+  const pageSize = 100;
+  const first = await getPage({ page: 1, pageSize });
+  const others = Math.ceil(first.meta.total / pageSize) - 1;
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, others) }, (_, index) =>
+      getPage({ page: index + 2, pageSize }),
+    ),
+  );
+  return [first, ...rest].flatMap(({ data }) => data);
 }
 
 /** For a part of a page that shows its own error instead of breaking the whole page. */

@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from http import HTTPStatus
+from itertools import batched
 from typing import Annotated, Any
 from urllib.parse import quote
 
@@ -71,10 +72,8 @@ class Storage:
     async def remove(self, paths: Sequence[str]) -> None:
         """Runs after the answer was sent, so a failure is only logged. The file is unreachable."""
         try:
-            if paths:
-                await self._send(
-                    "DELETE", f"/object/{self._bucket}", json={"prefixes": list(paths)}
-                )
+            for some in batched(paths, 1000, strict=False):  # the most Supabase takes at once
+                await self._send("DELETE", f"/object/{self._bucket}", json={"prefixes": some})
         except ApiError:
             logger.error("%d stored files could not be deleted", len(paths))
 

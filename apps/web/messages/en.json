@@ -14,7 +14,8 @@
     "label": "Menu",
     "dashboard": "Dashboard",
     "properties": "Properties",
-    "tenants": "Tenants"
+    "tenants": "Tenants",
+    "leases": "Leases"
   },
   "form": {
     "email": "Email",
@@ -35,7 +36,8 @@
     "linkUsed": "The link works only once, so ask for a new one",
     "emailSent": "If we know this address, a message will arrive in a few minutes",
     "choose": "Choose",
-    "numberInvalid": "Enter a number, for example 120"
+    "numberInvalid": "Enter a number, for example 120",
+    "dateInvalid": "Enter a valid date"
   },
   "signIn": {
     "title": "Sign in",
@@ -161,7 +163,8 @@
       "noEnding": "No lease ends within 90 days.",
       "pastEnd": "Past its end",
       "protected": "Tenant protected until <n>{date}</n>",
-      "firstOnly": "Showing the first {shown} of {total}."
+      "firstOnly": "Showing the first {shown} of {total}.",
+      "openLease": "Open the lease"
     },
     "addProperty": "Add a property"
   },
@@ -231,7 +234,10 @@
     "no": "No",
     "lease": {
       "tenant": "Tenant",
-      "endDate": "End date"
+      "endDate": "End date",
+      "open": "Open the lease",
+      "new": "New lease",
+      "history": "All leases of this property"
     },
     "filters": {
       "search": "Search",
@@ -369,6 +375,174 @@
       "open": "Delete this tenant",
       "text": "This can't be undone. The copies of their ID are deleted too.",
       "confirm": "Yes, delete"
+    },
+    "openLease": "Open the lease",
+    "newLease": "New lease",
+    "allLeases": "All leases of this tenant"
+  },
+  "leaseStatus": {
+    "DRAFT": "Draft",
+    "ACTIVE": "Active",
+    "ENDED": "Ended",
+    "TERMINATED": "Ended early",
+    "CANCELLED": "Cancelled"
+  },
+  "paymentFrequency": {
+    "MONTHLY": "Monthly",
+    "QUARTERLY": "Every 3 months",
+    "SEMI_ANNUAL": "Every 6 months",
+    "ANNUAL": "Yearly"
+  },
+  "leases": {
+    "title": "Leases",
+    "loading": "Loading",
+    "add": "New lease",
+    "addIntro": "It is saved as a draft. Nothing is owed until you activate it.",
+    "edit": "Edit",
+    "open": "Open",
+    "save": "Save the draft",
+    "cancel": "Back without saving",
+    "back": "All leases",
+    "none": "No leases yet.",
+    "noResults": "No lease matches this choice.",
+    "needBoth": "A lease needs a property and a tenant. Add them first.",
+    "addProperty": "Add a property",
+    "addTenant": "Add a tenant",
+    "count": "{count, plural, one {# lease} other {# leases}}",
+    "show": "Which leases to show",
+    "all": "All",
+    "clear": "Show all leases",
+    "ofProperty": "Only the leases of one property are shown.",
+    "ofTenant": "Only the leases of one tenant are shown.",
+    "dates": "<n>{start}</n> to <n>{end}</n>",
+    "groups": {
+      "parties": "Property and tenant",
+      "dates": "Dates",
+      "rent": "Rent",
+      "terms": "Terms"
+    },
+    "fields": {
+      "propertyId": "Property",
+      "tenantId": "Tenant",
+      "startDate": "First day",
+      "endDate": "Last day",
+      "isSeasonal": "Kind of lease",
+      "signedOn": "Signed on",
+      "rentAmount": "Rent per payment",
+      "currency": "Currency",
+      "paymentFrequency": "Paid",
+      "finalPeriodAmount": "Last payment, if shorter",
+      "yearlyRent": "Rent per year",
+      "protectedEndDate": "Tenant protected until",
+      "terminatedOn": "Ended early on",
+      "chargesFrom": "First rent to collect here",
+      "reason": "Reason"
+    },
+    "hints": {
+      "endDate": "For one year from 1 January: 31 December",
+      "isSeasonal": "A standard lease protects the tenant for three years, even if you agree on one",
+      "signedOn": "Optional for now",
+      "rentAmount": "The amount due each time, not the yearly total",
+      "currency": "USD means fresh dollars",
+      "finalPeriodAmount": "Only if the lease ends in the middle of a payment period",
+      "chargesFrom": "Rent due before this date counts as already settled. Leave empty to charge everything since the first day"
+    },
+    "seasonal": {
+      "no": "Standard",
+      "yes": "Seasonal"
+    },
+    "currencies": {
+      "USD": "US dollars (fresh)",
+      "LBP": "Lebanese pounds"
+    },
+    "warnings": {
+      "ENDS_INSIDE_PROTECTED_PERIOD": "This lease ends while the tenant is still protected: they may stay until <n>{date}</n>.",
+      "RENT_CHANGED_INSIDE_PROTECTED_PERIOD": "The rent goes up or changes currency while the tenant is still protected. That needs their agreement.",
+      "REGISTRATION_NEEDED": "This lease is longer than three years. It must be registered in the real estate registry to count for a new owner or other third parties.",
+      "PAST_AGREED_END": "The agreed end has passed, but the lease is still active. Renew it or end it."
+    },
+    "contract": {
+      "title": "Contract",
+      "text": "Creates a PDF in two languages to print and sign.",
+      "draft": "The wording is a draft template: a Lebanese lawyer hasn't approved it yet.",
+      "none": "No contract yet, or the draft was changed since. Create it again.",
+      "open": "Open the contract",
+      "languages": "Languages",
+      "AR_FR_ar": "Arabic and French, Arabic prevails",
+      "AR_FR_fr": "Arabic and French, French prevails",
+      "AR_EN_ar": "Arabic and English, Arabic prevails",
+      "AR_EN_en": "Arabic and English, English prevails",
+      "create": "Create the contract",
+      "unavailable": "The contract couldn't be created. Try again in a moment"
+    },
+    "activate": {
+      "title": "Activate",
+      "text": "Do this once both have signed. The rent below becomes due, and the terms can't be changed any more.",
+      "submit": "Activate the lease"
+    },
+    "schedule": {
+      "title": "Rent",
+      "planned": "Rent to be collected",
+      "total": "Total",
+      "none": "No rent to collect.",
+      "period": "Period",
+      "amount": "Amount",
+      "status": "Status",
+      "left": "{amount} left",
+      "voided": "Cancelled",
+      "PLANNED": "Planned",
+      "UNPAID": "Not paid",
+      "PARTIAL": "Partly paid",
+      "PAID": "Paid",
+      "OVERDUE": "Overdue"
+    },
+    "renew": {
+      "title": "Renew the lease",
+      "open": "Renew",
+      "intro": "Creates a new draft with the same property and tenant. The current lease stays active until the new one starts.",
+      "submit": "Create the renewal",
+      "previous": "The previous lease",
+      "next": "The next lease"
+    },
+    "end": {
+      "open": "End this lease",
+      "text": "Do this when the tenant has left. The property becomes vacant. Rent that is still owed stays owed.",
+      "submit": "End the lease"
+    },
+    "terminate": {
+      "open": "End this lease early",
+      "text": "Rent for periods that start after this day is cancelled. The current period stays due in full.",
+      "submit": "End early",
+      "date": "The tenant's last day"
+    },
+    "cancelLease": {
+      "open": "Cancel this lease",
+      "text": "For a lease entered by mistake, or one that never took effect. Its rent is cancelled too. This isn't possible once a payment is recorded.",
+      "openDraft": "Discard this draft",
+      "textDraft": "The draft stays in the list as cancelled, and can't be used any more.",
+      "submit": "Yes, cancel it"
+    },
+    "confirmProtected": "The tenant is protected until {date}. I confirm that the lease ends anyway",
+    "problems": {
+      "oldRent": "Leases signed up to 23 July 1992 follow other laws, which this app doesn't cover",
+      "endBeforeStart": "The last day must come after the first day",
+      "beforePrevious": "It must start after the previous lease ends",
+      "lbpDecimals": "Amounts in Lebanese pounds have no decimals",
+      "inFuture": "This date is in the future",
+      "beforeStart": "This date is before the first day of the lease",
+      "finalRequired": "The last period, from {start} to {end}, is shorter. Enter the amount for it",
+      "finalNotAllowed": "The dates fit whole payment periods, so leave this empty",
+      "overlap": "Another lease on this property covers some of these dates",
+      "occupied": "An earlier lease on this property is past its end but still active. End it first",
+      "tenantArchived": "This tenant is archived. Restore them first",
+      "notRenewable": "The previous lease was ended early or cancelled, so it can't be renewed",
+      "alreadyRenewed": "This lease is already renewed. Cancel the renewal first",
+      "notYetEnded": "The last day hasn't come yet. You can end the lease early instead",
+      "pastEnd": "The agreed last day is reached or passed by then, so end the lease normally",
+      "payments": "Payments are recorded for this lease, so it can't be cancelled. End it early instead",
+      "confirm": "Tick this box to confirm",
+      "changed": "The lease has changed in the meantime. Reload the page",
+      "gone": "This lease, property or tenant no longer exists"
     }
   },
   "documents": {
@@ -389,6 +563,9 @@
     "addIdCard": "Add an ID card",
     "addPassport": "Add a passport",
     "other": "Other document",
+    "signedLease": "Signed lease",
+    "noSignedLease": "No file yet. Once both have signed, take a photo or add a PDF.",
+    "addSignedLease": "Add the signed lease",
     "problems": {
       "type": "This type of file isn't accepted. Photos can be JPEG, PNG or WebP; documents can also be PDF",
       "size": "The file is larger than 20 MB",

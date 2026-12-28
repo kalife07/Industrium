@@ -72,6 +72,23 @@ export default async function PropertyPage({ params }: PageProps<"/[locale]/prop
               [t("lease.endDate"), lease && formatDate(lease.endDate)],
             ]}
           />
+          <p className="flex flex-wrap gap-x-6 gap-y-2">
+            {lease ? (
+              <Link href={`/leases/${lease.id}`} className={linkStyle}>
+                {t("lease.open")}
+              </Link>
+            ) : (
+              <Link
+                href={{ pathname: "/leases/new", query: { propertyId: id } }}
+                className={linkStyle}
+              >
+                {t("lease.new")}
+              </Link>
+            )}
+            <Link href={{ pathname: "/leases", query: { propertyId: id } }} className={linkStyle}>
+              {t("lease.history")}
+            </Link>
+          </p>
         </Block>
         <Block title={t("groups.details")}>
           <Facts

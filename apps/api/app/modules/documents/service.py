@@ -181,6 +181,38 @@ async def complete(
     return output
 
 
+async def save_generated(
+    session: AsyncSession,
+    storage: Storage,
+    landlord: LandlordAccount,
+    type: DocumentType,
+    file_name: str,
+    pdf: bytes,
+    **parent: UUID,
+) -> DocumentOut:
+    """A PDF the app made itself, for the record in `parent`. It needs no quarantine."""
+    document_id = uuid4()
+    path = f"{landlord.organization.id}/{document_id}.pdf"
+    await storage.save(path, pdf, "application/pdf")
+    document = Document(
+        id=document_id,
+        organization_id=landlord.organization.id,
+        type=type,
+        status=DocumentStatus.AVAILABLE,
+        storage_path=path,
+        file_name=file_name,
+        mime_type="application/pdf",
+        size_bytes=len(pdf),
+        sha256=hashlib.sha256(pdf).hexdigest(),
+        uploaded_by_user_id=landlord.user.id,
+        **parent,
+    )
+    session.add(document)
+    await session.flush()
+    [output] = await _outputs(storage, [document])
+    return output
+
+
 async def find(
     session: AsyncSession, storage: Storage, organization_id: UUID, filters: DocumentFilters
 ) -> DocumentList:

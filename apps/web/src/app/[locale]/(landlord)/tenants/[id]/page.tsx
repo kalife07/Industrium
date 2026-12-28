@@ -79,10 +79,28 @@ export default async function TenantPage({ params }: PageProps<"/[locale]/tenant
                       n: (chunks) => <bdi>{chunks}</bdi>,
                     })}
                   </p>
+                  <Link href={`/leases/${leaseId}`} className={`${linkStyle} text-sm`}>
+                    {t("openLease")}
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
+          <p className="flex flex-wrap gap-x-6 gap-y-2">
+            {!tenant.archivedAt && (
+              <Link
+                href={{ pathname: "/leases/new", query: { tenantId: id } }}
+                className={linkStyle}
+              >
+                {t("newLease")}
+              </Link>
+            )}
+            {tenant.hasLeases && (
+              <Link href={{ pathname: "/leases", query: { tenantId: id } }} className={linkStyle}>
+                {t("allLeases")}
+              </Link>
+            )}
+          </p>
         </Block>
         {tenant.hasLeases && (
           <Block title={t("groups.balance")}>

@@ -1,16 +1,15 @@
-import { DEMO, expect, expectNoSidewaysScroll, newEmail, readMail, signIn, test } from "./fixtures";
+import {
+  DEMO,
+  expect,
+  expectNoSidewaysScroll,
+  newEmail,
+  readMail,
+  signIn,
+  SUBJECTS,
+  test,
+} from "./fixtures";
 
 const PASSWORD = "a-long-test-password";
-const SUBJECTS = {
-  ar: {
-    confirm: "تأكيد بريدك الإلكتروني في Industrium",
-    reset: "اختيار كلمة مرور جديدة في Industrium",
-  },
-  en: {
-    confirm: "Confirm your email for Industrium",
-    reset: "Choose a new password for Industrium",
-  },
-};
 
 test("signs up, confirms the email, creates the organization, then resets the password", async ({
   page,

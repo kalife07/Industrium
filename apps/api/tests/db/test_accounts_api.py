@@ -25,6 +25,10 @@ LANDLORD_PATHS = [
     "/property-groups",
     "/tenants",
     f"/tenants/{uuid4()}",
+    "/leases",
+    f"/leases/{uuid4()}",
+    f"/leases/{uuid4()}/schedule-preview",
+    f"/leases/{uuid4()}/rent-charges",
     "/documents?unlinked=true",
     f"/documents/{uuid4()}/download-url",
 ]

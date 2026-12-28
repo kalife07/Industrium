@@ -14,6 +14,18 @@ export const test = base.extend<Options & { text: typeof en }>({
 });
 export { expect };
 
+/** Of the messages Supabase sends. */
+export const SUBJECTS = {
+  ar: {
+    confirm: "تأكيد بريدك الإلكتروني في Industrium",
+    reset: "اختيار كلمة مرور جديدة في Industrium",
+  },
+  en: {
+    confirm: "Confirm your email for Industrium",
+    reset: "Choose a new password for Industrium",
+  },
+};
+
 export function newEmail(): string {
   return `e2e-${crypto.randomUUID()}@example.com`;
 }
@@ -49,6 +61,22 @@ export async function signIn(
   await page.getByLabel(text.form.email).fill(account.email);
   await page.getByLabel(text.form.password).fill(account.password);
   await page.getByRole("button", { name: text.signIn.submit }).click();
+}
+
+/** Signs up a new agency, for a test whose records can't be deleted from the demo data again. */
+export async function newAgency(page: Page, language: "ar" | "en", text: typeof en) {
+  const email = newEmail();
+  await page.goto(`/${language}/sign-up`);
+  await page.getByLabel(text.form.email).fill(email);
+  await page.getByLabel(text.form.password).fill("a-long-test-password");
+  await page.getByRole("button", { name: text.signUp.submit }).click();
+  await expect(page.getByRole("heading", { name: text.checkEmail.title })).toBeVisible();
+  await page.goto(await readMail(email, SUBJECTS[language].confirm));
+  await page.getByRole("button", { name: text.confirm.submit }).click();
+  await page.getByLabel(text.onboarding.name).fill("Test Agency");
+  await page.getByLabel(text.onboarding.fullName).fill("Test Person");
+  await page.getByRole("button", { name: text.onboarding.submit }).click();
+  await expect(page.getByRole("heading", { name: text.dashboard.title })).toBeVisible();
 }
 
 export async function expectNoSidewaysScroll(page: Page) {

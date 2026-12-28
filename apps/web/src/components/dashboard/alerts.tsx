@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format";
 
 import { Block, LoadError } from "@/components/ui/block";
+import { linkStyle } from "@/components/ui/styles";
 import { Money } from "./money";
 
 export async function Alerts({ locale }: { locale: Locale }) {
@@ -20,7 +21,7 @@ export async function Alerts({ locale }: { locale: Locale }) {
       <Block title={t("overdue", { count: overdue.total })}>
         <List empty={t("noOverdue")} shown={overdue.items.length} total={overdue.total}>
           {overdue.items.map((row) => (
-            <Item key={row.lease.id} tenant={row.tenant} property={row.property}>
+            <Item key={row.lease.id} {...row}>
               <p className="font-semibold">
                 <Money amount={row.overdueAmount} currency={row.currency} />
               </p>
@@ -32,7 +33,7 @@ export async function Alerts({ locale }: { locale: Locale }) {
       <Block title={t("ending", { count: endingLeases.total })}>
         <List empty={t("noEnding")} shown={endingLeases.items.length} total={endingLeases.total}>
           {endingLeases.items.map((row) => (
-            <Item key={row.lease.id} tenant={row.tenant} property={row.property}>
+            <Item key={row.lease.id} {...row}>
               <p className="font-semibold">
                 <bdi>{formatDate(row.endDate)}</bdi>
               </p>
@@ -77,15 +78,18 @@ function List({
 }
 
 function Item({
+  lease,
   tenant,
   property,
   children,
 }: {
+  lease: Schemas["LeaseRef"];
   tenant: Schemas["TenantRef"];
   property: Schemas["PropertyRef"];
   children: React.ReactNode;
 }) {
   const t = useTranslations("propertyType");
+  const alerts = useTranslations("dashboard.alerts");
   const place = [t(property.type), property.reference, property.building, property.city];
   return (
     <li className="flex items-start justify-between gap-4 py-3">
@@ -112,7 +116,12 @@ function Item({
             ))}
         </Link>
       </div>
-      <div className="flex shrink-0 flex-col items-end text-end">{children}</div>
+      <div className="flex shrink-0 flex-col items-end text-end">
+        {children}
+        <Link href={`/leases/${lease.id}`} className={`${linkStyle} text-sm`}>
+          {alerts("openLease")}
+        </Link>
+      </div>
     </li>
   );
 }

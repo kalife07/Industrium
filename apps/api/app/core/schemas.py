@@ -1,11 +1,34 @@
+import re
 from decimal import Decimal
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, WithJsonSchema
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    WithJsonSchema,
+)
 from pydantic.alias_generators import to_camel
 
 # Amounts and rates travel as strings, so no client ever turns them into a float.
 Money = Annotated[Decimal, WithJsonSchema({"type": "string", "examples": ["500.00"]})]
+AMOUNT = r"^[0-9]{1,16}(\.[0-9]{1,2})?$"
+
+
+def _amount_text(value: object) -> object:
+    if not isinstance(value, str) or not re.fullmatch(AMOUNT, value):
+        raise ValueError('Send an amount as text, such as "500.00"')
+    return value
+
+
+MoneyInput = Annotated[
+    Decimal,
+    BeforeValidator(_amount_text),
+    Field(gt=0),
+    WithJsonSchema({"type": "string", "pattern": AMOUNT, "examples": ["500.00"]}),
+]
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]

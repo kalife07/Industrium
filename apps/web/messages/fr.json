@@ -14,7 +14,8 @@
     "label": "Menu",
     "dashboard": "Tableau de bord",
     "properties": "Biens",
-    "tenants": "Locataires"
+    "tenants": "Locataires",
+    "leases": "Baux"
   },
   "form": {
     "email": "Adresse e-mail",
@@ -35,7 +36,8 @@
     "linkUsed": "Le lien ne sert qu’une fois : demandez-en un nouveau",
     "emailSent": "Si cette adresse est enregistrée, vous recevrez un message dans quelques minutes",
     "choose": "Choisir",
-    "numberInvalid": "Saisissez un nombre, par exemple 120"
+    "numberInvalid": "Saisissez un nombre, par exemple 120",
+    "dateInvalid": "Saisissez une date valide"
   },
   "signIn": {
     "title": "Se connecter",
@@ -161,7 +163,8 @@
       "noEnding": "Aucun bail ne se termine sous 90 jours.",
       "pastEnd": "Échéance dépassée",
       "protected": "Locataire protégé jusqu’au <n>{date}</n>",
-      "firstOnly": "Les {shown} premiers sur {total}."
+      "firstOnly": "Les {shown} premiers sur {total}.",
+      "openLease": "Ouvrir le bail"
     },
     "addProperty": "Ajouter un bien"
   },
@@ -231,7 +234,10 @@
     "no": "Non",
     "lease": {
       "tenant": "Locataire",
-      "endDate": "Fin du bail"
+      "endDate": "Fin du bail",
+      "open": "Ouvrir le bail",
+      "new": "Nouveau bail",
+      "history": "Tous les baux de ce bien"
     },
     "filters": {
       "search": "Rechercher",
@@ -369,6 +375,174 @@
       "open": "Supprimer ce locataire",
       "text": "La suppression est définitive. Les copies de sa pièce d’identité sont aussi supprimées.",
       "confirm": "Oui, supprimer"
+    },
+    "openLease": "Ouvrir le bail",
+    "newLease": "Nouveau bail",
+    "allLeases": "Tous les baux de ce locataire"
+  },
+  "leaseStatus": {
+    "DRAFT": "Brouillon",
+    "ACTIVE": "Actif",
+    "ENDED": "Terminé",
+    "TERMINATED": "Résilié",
+    "CANCELLED": "Annulé"
+  },
+  "paymentFrequency": {
+    "MONTHLY": "Tous les mois",
+    "QUARTERLY": "Tous les 3 mois",
+    "SEMI_ANNUAL": "Tous les 6 mois",
+    "ANNUAL": "Tous les ans"
+  },
+  "leases": {
+    "title": "Baux",
+    "loading": "Chargement",
+    "add": "Nouveau bail",
+    "addIntro": "Il est enregistré comme brouillon. Rien n’est dû tant que vous ne l’activez pas.",
+    "edit": "Modifier",
+    "open": "Ouvrir",
+    "save": "Enregistrer le brouillon",
+    "cancel": "Revenir sans enregistrer",
+    "back": "Tous les baux",
+    "none": "Aucun bail pour l’instant.",
+    "noResults": "Aucun bail ne correspond à ce choix.",
+    "needBoth": "Un bail a besoin d’un bien et d’un locataire. Ajoutez-les d’abord.",
+    "addProperty": "Ajouter un bien",
+    "addTenant": "Ajouter un locataire",
+    "count": "{count, plural, one {# bail} other {# baux}}",
+    "show": "Baux à afficher",
+    "all": "Tous",
+    "clear": "Afficher tous les baux",
+    "ofProperty": "Seuls les baux d’un bien sont affichés.",
+    "ofTenant": "Seuls les baux d’un locataire sont affichés.",
+    "dates": "Du <n>{start}</n> au <n>{end}</n>",
+    "groups": {
+      "parties": "Bien et locataire",
+      "dates": "Dates",
+      "rent": "Loyer",
+      "terms": "Conditions"
+    },
+    "fields": {
+      "propertyId": "Bien",
+      "tenantId": "Locataire",
+      "startDate": "Premier jour",
+      "endDate": "Dernier jour",
+      "isSeasonal": "Type de bail",
+      "signedOn": "Signé le",
+      "rentAmount": "Loyer par échéance",
+      "currency": "Devise",
+      "paymentFrequency": "Paiement",
+      "finalPeriodAmount": "Dernière échéance, si plus courte",
+      "yearlyRent": "Loyer annuel",
+      "protectedEndDate": "Locataire protégé jusqu’au",
+      "terminatedOn": "Résilié le",
+      "chargesFrom": "Premier loyer à encaisser ici",
+      "reason": "Motif"
+    },
+    "hints": {
+      "endDate": "Pour un an à partir du 1er janvier : le 31 décembre",
+      "isSeasonal": "Un bail classique protège le locataire pendant trois ans, même si vous convenez d’un an",
+      "signedOn": "Facultatif pour l’instant",
+      "rentAmount": "Le montant dû à chaque échéance, pas le total annuel",
+      "currency": "USD désigne des dollars « fresh »",
+      "finalPeriodAmount": "Seulement si le bail se termine au milieu d’une période de paiement",
+      "chargesFrom": "Les loyers dus avant cette date sont considérés comme déjà réglés. Laissez vide pour tout compter depuis le premier jour"
+    },
+    "seasonal": {
+      "no": "Classique",
+      "yes": "Saisonnier"
+    },
+    "currencies": {
+      "USD": "Dollars américains (fresh)",
+      "LBP": "Livres libanaises"
+    },
+    "warnings": {
+      "ENDS_INSIDE_PROTECTED_PERIOD": "Ce bail se termine alors que le locataire est encore protégé : il peut rester jusqu’au <n>{date}</n>.",
+      "RENT_CHANGED_INSIDE_PROTECTED_PERIOD": "Le loyer augmente ou change de devise alors que le locataire est encore protégé. Son accord est nécessaire.",
+      "REGISTRATION_NEEDED": "Ce bail dure plus de trois ans. Il doit être inscrit au registre foncier pour être opposable à un nouveau propriétaire ou à d’autres tiers.",
+      "PAST_AGREED_END": "La fin convenue est dépassée, mais le bail est encore actif. Renouvelez-le ou terminez-le."
+    },
+    "contract": {
+      "title": "Contrat",
+      "text": "Crée un PDF en deux langues, à imprimer et à signer.",
+      "draft": "Le texte est un modèle provisoire : aucun avocat libanais ne l’a encore validé.",
+      "none": "Pas encore de contrat, ou le brouillon a été modifié depuis. Créez-le à nouveau.",
+      "open": "Ouvrir le contrat",
+      "languages": "Langues",
+      "AR_FR_ar": "Arabe et français, l’arabe fait foi",
+      "AR_FR_fr": "Arabe et français, le français fait foi",
+      "AR_EN_ar": "Arabe et anglais, l’arabe fait foi",
+      "AR_EN_en": "Arabe et anglais, l’anglais fait foi",
+      "create": "Créer le contrat",
+      "unavailable": "Le contrat n’a pas pu être créé. Réessayez dans un instant"
+    },
+    "activate": {
+      "title": "Activation",
+      "text": "À faire une fois le bail signé par les deux parties. Les loyers ci-dessous deviennent dus et les conditions ne peuvent plus être modifiées.",
+      "submit": "Activer le bail"
+    },
+    "schedule": {
+      "title": "Loyers",
+      "planned": "Loyers à encaisser",
+      "total": "Total",
+      "none": "Aucun loyer à encaisser.",
+      "period": "Période",
+      "amount": "Montant",
+      "status": "Statut",
+      "left": "Reste {amount}",
+      "voided": "Annulé",
+      "PLANNED": "Prévu",
+      "UNPAID": "Non payé",
+      "PARTIAL": "Payé en partie",
+      "PAID": "Payé",
+      "OVERDUE": "En retard"
+    },
+    "renew": {
+      "title": "Renouveler le bail",
+      "open": "Renouveler",
+      "intro": "Crée un nouveau brouillon avec le même bien et le même locataire. Le bail en cours reste actif jusqu’au début du nouveau.",
+      "submit": "Créer le renouvellement",
+      "previous": "Le bail précédent",
+      "next": "Le bail suivant"
+    },
+    "end": {
+      "open": "Terminer ce bail",
+      "text": "À faire quand le locataire est parti. Le bien devient vacant. Les loyers impayés restent dus.",
+      "submit": "Terminer le bail"
+    },
+    "terminate": {
+      "open": "Résilier ce bail avant la fin",
+      "text": "Les loyers des périodes qui commencent après ce jour sont annulés. La période en cours reste due en entier.",
+      "submit": "Résilier",
+      "date": "Dernier jour du locataire"
+    },
+    "cancelLease": {
+      "open": "Annuler ce bail",
+      "text": "Pour un bail saisi par erreur ou qui n’a jamais pris effet. Ses loyers sont aussi annulés. Ce n’est plus possible dès qu’un paiement est enregistré.",
+      "openDraft": "Abandonner ce brouillon",
+      "textDraft": "Le brouillon reste dans la liste comme annulé et ne peut plus servir.",
+      "submit": "Oui, annuler"
+    },
+    "confirmProtected": "Le locataire est protégé jusqu’au {date}. Je confirme que le bail prend fin quand même",
+    "problems": {
+      "oldRent": "Les baux signés jusqu’au 23 juillet 1992 relèvent d’autres lois, que cette application ne couvre pas",
+      "endBeforeStart": "Le dernier jour doit venir après le premier",
+      "beforePrevious": "Il doit commencer après la fin du bail précédent",
+      "lbpDecimals": "Les montants en livres libanaises n’ont pas de décimales",
+      "inFuture": "Cette date est dans le futur",
+      "beforeStart": "Cette date précède le premier jour du bail",
+      "finalRequired": "La dernière période, du {start} au {end}, est plus courte. Saisissez son montant",
+      "finalNotAllowed": "Les dates correspondent à des périodes entières : laissez ce champ vide",
+      "overlap": "Un autre bail sur ce bien couvre une partie de ces dates",
+      "occupied": "Un bail antérieur sur ce bien a dépassé sa fin mais reste actif. Terminez-le d’abord",
+      "tenantArchived": "Ce locataire est archivé. Restaurez-le d’abord",
+      "notRenewable": "Le bail précédent a été résilié ou annulé : il ne peut pas être renouvelé",
+      "alreadyRenewed": "Ce bail est déjà renouvelé. Annulez d’abord le renouvellement",
+      "notYetEnded": "Le dernier jour n’est pas encore arrivé. Vous pouvez résilier le bail avant la fin",
+      "pastEnd": "Le dernier jour convenu est alors atteint ou dépassé : terminez le bail normalement",
+      "payments": "Des paiements sont enregistrés pour ce bail : il ne peut pas être annulé. Résiliez-le plutôt",
+      "confirm": "Cochez cette case pour confirmer",
+      "changed": "Le bail a changé entre-temps. Actualisez la page",
+      "gone": "Ce bail, ce bien ou ce locataire n’existe plus"
     }
   },
   "documents": {
@@ -389,6 +563,9 @@
     "addIdCard": "Ajouter une carte d’identité",
     "addPassport": "Ajouter un passeport",
     "other": "Autre document",
+    "signedLease": "Bail signé",
+    "noSignedLease": "Aucun fichier. Une fois le bail signé par les deux parties, photographiez-le ou ajoutez un PDF.",
+    "addSignedLease": "Ajouter le bail signé",
     "problems": {
       "type": "Type de fichier non accepté. Photos : JPEG, PNG ou WebP ; documents : également PDF",
       "size": "Le fichier dépasse 20 Mo",

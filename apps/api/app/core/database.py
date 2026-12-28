@@ -37,7 +37,7 @@ Session = Annotated[AsyncSession, Depends(get_session, scope="function")]
 async def set_context(
     session: AsyncSession,
     *,
-    user_id: UUID,
+    user_id: UUID | None = None,
     organization_id: UUID | None = None,
     role: Role | None = None,
 ) -> None:
@@ -49,7 +49,7 @@ async def set_context(
             " set_config('app.role', :role, true)"
         ),
         {
-            "user_id": str(user_id),
+            "user_id": str(user_id or ""),
             "organization_id": str(organization_id or ""),
             "role": role or "",
         },

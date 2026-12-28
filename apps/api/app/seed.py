@@ -73,6 +73,7 @@ PROFILES: dict[str, dict[str, object]] = {
         "id_document_type": IdDocumentType.PASSPORT,
         "id_document_number": "XX0000002",
     },
+    "Rami Example": {"full_name_ar": "رامي مثال"},
     "Ziad Example": {"archived_at": datetime.now(UTC)},
     "Lea Saad": {"full_name_ar": "ليا سعد", "email": "lea@example.com", "nationality": "FR"},
 }
@@ -260,7 +261,9 @@ class Demo:
         }
         caza, city = Caza.KESERWAN, "Jounieh"
         cafe = self.unit("M1", shop, caza, city, floor="GF", area_m2=Decimal(95), **marina)
-        self.unit("M2", PropertyType.OFFICE, caza, city, floor="1", area_m2=Decimal(80), **marina)
+        free = self.unit(
+            "M2", PropertyType.OFFICE, caza, city, floor="1", area_m2=Decimal(80), **marina
+        )
         home = self.unit("M3", flat, caza, city, floor="2", area_m2=Decimal(180), **marina)
         painted = self.unit("M4", flat, caza, city, floor="3", area_m2=Decimal(180), **marina)
         painted.status = PropertyStatus.UNDER_RENOVATION
@@ -331,6 +334,23 @@ class Demo:
             self.pay(lease, charge)
         lease.status = LeaseStatus.ENDED
         a3.status = PropertyStatus.VACANT
+
+        # Not signed yet: a draft to preview, print and activate.
+        future = add_months(self.month, 1)
+        self.rows.append(
+            Lease(
+                id=uuid4(),
+                organization_id=self.organization,
+                property_id=free.id,
+                tenant_id=self.tenant("Rami Example", "+96170000011").id,
+                start_date=future,
+                end_date=add_months(future, 12) - ONE_DAY,
+                protected_end_date=protected_end_date(future),
+                rent_amount=Decimal(700),
+                currency=Currency.USD,
+                payment_frequency=PaymentFrequency.QUARTERLY,
+            )
+        )
 
         # No lease yet, so can still be deleted.
         self.tenant("Nadine Example", "+96170000010")

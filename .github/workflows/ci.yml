@@ -68,6 +68,7 @@ jobs:
           cp apps/api/.env.example apps/api/.env
           cp apps/web/.env.example apps/web/.env.local
       - run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
+      - run: uv run --directory apps/api playwright install --only-shell chromium # prints the PDFs
       - run: pnpm db:up
       - run: pnpm db:migrate
       - run: pnpm db:seed

@@ -1,8 +1,8 @@
 from datetime import date
-from uuid import UUID
 
 from app.core.schemas import Money, Output
-from app.models.enums import Currency, PropertyType
+from app.models.enums import Currency
+from app.modules.leases.schemas import LeaseRef, PropertyRef, TenantRef
 
 
 class CurrentRate(Output):
@@ -62,24 +62,6 @@ class MonthIncome(Output):
 class IncomeByMonth(Output):
     currency: Currency
     months: list[MonthIncome]
-
-
-class TenantRef(Output):
-    id: UUID
-    full_name: str
-
-
-class PropertyRef(Output):
-    id: UUID
-    type: PropertyType
-    reference: str | None
-    city: str
-    building: str | None
-    floor: str | None
-
-
-class LeaseRef(Output):
-    id: UUID
 
 
 class OverdueRent(Output):

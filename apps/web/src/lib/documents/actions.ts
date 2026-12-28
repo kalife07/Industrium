@@ -7,7 +7,10 @@ import { apiDelete, ApiError, apiPost, type Schemas } from "../api";
 import type { FormState } from "../form";
 
 export type NewFile = { name: string; type: string; size: number };
-export type UploadTarget = Pick<Schemas["UploadRequest"], "type" | "propertyId" | "tenantId">;
+export type UploadTarget = Pick<
+  Schemas["UploadRequest"],
+  "type" | "propertyId" | "tenantId" | "leaseId"
+>;
 type Started = { documentId: string; url: string } | { problem: string };
 
 /** The API checks everything again: whatever the browser sends here is only a request. */
@@ -17,6 +20,7 @@ export async function startUpload(target: UploadTarget, file: NewFile): Promise<
       type: target.type,
       propertyId: target.propertyId,
       tenantId: target.tenantId,
+      leaseId: target.leaseId,
       fileName: file.name.slice(0, 200),
       mimeType: file.type,
       sizeBytes: file.size,
@@ -56,7 +60,7 @@ export async function deleteDocument(id: string): Promise<FormState> {
 async function explain(error: unknown): Promise<string> {
   if (!(error instanceof ApiError)) throw error;
   const t = await getTranslations("documents.problems");
-  switch (error.reason ?? error.code) {
+  switch (error.detail("reason") || error.code) {
     case "FILE_TYPE_NOT_ALLOWED":
     case "WRONG_TYPE":
       return t("type");

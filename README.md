@@ -1,0 +1,33 @@
+# Industrium
+
+Rental management for Lebanon: properties, leases, rent and maintenance, with a portal for tenants.
+
+- [PLAN.md](PLAN.md): the project plan and its phases
+- [docs/database.md](docs/database.md) and [docs/api.md](docs/api.md): the approved designs
+- [CLAUDE.md](CLAUDE.md): the rules this code follows
+
+## Set up
+
+You need Node 24, Docker, and:
+
+- pnpm 12: `npm install -g pnpm@12.31.0`
+- uv 0.14: `python3 -m pip install uv`
+
+```bash
+pnpm install
+uv sync --directory apps/api
+cp apps/api/.env.example apps/api/.env
+pnpm db:up        # the first run downloads the Supabase images
+pnpm dev
+```
+
+The web app runs on http://localhost:3000, and the API documentation on http://localhost:4000/api/docs.
+
+## Before opening a pull request
+
+```bash
+pnpm check
+pnpm test         # needs pnpm db:up
+```
+
+CI runs the same commands. If you change the API, run `pnpm api:types` and commit the result.

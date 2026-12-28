@@ -1,0 +1,12 @@
+{
+  "app": {
+    "name": "Industrium",
+    "description": "Gestion locative pour le Liban : biens, baux, loyers et entretien au même endroit."
+  },
+  "language": {
+    "label": "Langue",
+    "ar": "العربية",
+    "fr": "Français",
+    "en": "English"
+  }
+}

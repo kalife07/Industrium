@@ -10,10 +10,10 @@ The approved plan is in [PLAN.md](PLAN.md): schema, endpoints, dashboard, AI fea
  
 Build in the phases below, in order. At the end of each phase, summarize the decisions and open questions, then **stop and wait for approval** before starting the next one. Tick the box when a phase is approved.
  
-- [ ] **1. Database model**: tables, relations, enums, multi-currency and payment-frequency handling → `docs/database.md`
-- [ ] **2. API design**: REST endpoints with roles, inputs and outputs → `docs/api.md`
-- [ ] **3. Folder structure**: confirm or adjust the layout below, then scaffold the monorepo
-- [ ] **4. First code**: SQLAlchemy models with the first Alembic migration, row-level security and seed, then login, then the landlord dashboard
+- [x] **1. Database model**: tables, relations, enums, multi-currency and payment-frequency handling → `docs/database.md`
+- [x] **2. API design**: REST endpoints with roles, inputs and outputs → `docs/api.md`
+- [ ] **3. Folder structure and CI**: confirm or adjust the layout below, scaffold the monorepo, then build the CI pipeline ([PLAN.md](PLAN.md), section 8)
+- [ ] **4. First code**: SQLAlchemy models with the first Alembic migration, row-level security and seed, then login, then the landlord dashboard. Add the `database` and `e2e` CI jobs
 - [ ] **5. Features**, one at a time: properties → tenants → leases → payments and receipts → expenses → tickets → tenant portal → AI document reading
  
 Rules:
@@ -40,17 +40,20 @@ Versions checked 27 December 2026. Pin exact versions.
 | Files | Supabase Storage, private buckets |
 | AI | Claude Haiku 5.5 through the official `anthropic` Python SDK |
 | Tests | pytest, Vitest, Playwright |
+| CI | GitHub Actions |
 
 Naming: Python and the database use `snake_case`; JSON uses `camelCase` through Pydantic aliases.
 
 Version traps:
 - TypeScript's `latest` is 7.x, but typescript-eslint requires `<6.1.0`. Stay on `~6.0`.
-- `openapi-typescript` 7 declares support for TypeScript 5.x only. Confirm it works on 6.0 when scaffolding.
+- ESLint stays on 9: `eslint-plugin-react`, `-import` and `-jsx-a11y`, which `eslint-config-next` needs, don't support 10 yet.
+- `openapi-typescript` 7 declares support for TypeScript 5.x only, but works on 6.0 (checked in phase 3).
 - Connect through Supabase's session pooler (port 5432). Its transaction mode (6543) doesn't support prepared statements.
 
 ## Layout
 
 ```
+.github/                  # CI workflows, shared setup, Dependabot
 apps/
   web/                    # Next.js
     src/app/[locale]/
@@ -80,17 +83,23 @@ docs/
 
 ## Commands
 
-Create these root scripts in phase 3 and keep this list accurate.
+Keep this list accurate. Those marked "phase 4" don't exist yet.
 
 ```bash
 pnpm dev            # web on :3000, api on :4000
 pnpm db:up          # local Supabase: Postgres, Auth and Storage (Docker)
-pnpm db:migrate     # apply Alembic migrations
-pnpm db:seed        # fictional demo data
+pnpm db:down        # stop it, keeping the data
+pnpm db:migrate     # phase 4: apply Alembic migrations
+pnpm db:check       # phase 4: migrations up, down, up again; models match them
+pnpm db:seed        # phase 4: fictional demo data
 pnpm api:types      # regenerate packages/api-client from OpenAPI
-pnpm test           # unit and integration (pytest and Vitest)
-pnpm test:e2e       # Playwright
-pnpm check          # lint + typecheck, both apps; run before calling any task done
+pnpm test           # test:unit + test:db
+pnpm test:unit      # pytest and Vitest, no database
+pnpm test:db        # pytest against local Supabase; needs db:up
+pnpm test:e2e       # phase 4: Playwright
+pnpm build          # production build of the web app
+pnpm check          # lint, format, types, message keys; run before calling any task done
+pnpm audit:api      # known vulnerabilities in the Python packages; `pnpm audit` for JavaScript
 ```
 
 ## Vocabulary
@@ -211,5 +220,14 @@ Always covered by tests:
 - Organization isolation: user A cannot read or change organization B's data, on every module
 - Tenant role: cannot reach any landlord endpoint
  
-A task is done when `pnpm check` and `pnpm test` pass, all three locales have the new text, and changed screens have been checked in Arabic (RTL) and one LTR language.
- 
+A task is done when `pnpm check` and `pnpm test` pass, CI is green once pushed, all three locales have the new text, and changed screens have been checked in Arabic (RTL) and one LTR language.
+
+## CI
+
+Details are in [PLAN.md](PLAN.md), section 8.
+
+- CI runs the same root commands as a developer. Don't put logic in the workflow that can't be run locally.
+- `ci-ok` is the one required check. When adding a job, add it to that job's `needs`.
+- Never skip, retry or loosen a failing check to get a green result.
+- Workflows are read-only, hold no real secrets and never call the Anthropic API. Never use `pull_request_target`.
+- Pin every action to its full commit ID, with the version in a comment.

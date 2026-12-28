@@ -1,0 +1,26 @@
+name: Dependency audit
+
+# Not a required check: a new advisory should not block unrelated work.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  pull_request:
+    paths: [pnpm-lock.yaml, apps/api/uv.lock]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm audit
+      - name: pip-audit
+        if: always()
+        run: pnpm audit:api

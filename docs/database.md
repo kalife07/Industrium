@@ -1,8 +1,8 @@
 # Database design
 
-Phase 1 of [PLAN.md](../PLAN.md). Once approved, this replaces section 3 of the plan. Phase 4 turns it into SQLAlchemy models and the first Alembic migration.
+Phase 1 of [PLAN.md](../PLAN.md). It replaces section 3 of the plan. Phase 4 turns it into SQLAlchemy models and the first Alembic migration.
 
-**Status:** waiting for approval. The schema was loaded into Supabase's Postgres 17 image on 27 December 2026 and passed 120 checks, plus a test with 30 simultaneous payments (section 9).
+**Status:** approved on 27 December 2026. The schema was loaded into Supabase's Postgres 17 image on 27 December 2026 and passed 120 checks, plus a test with 30 simultaneous payments (section 9).
 
 ## 1. Changes from the plan
 
@@ -412,7 +412,7 @@ Both follow the row-level security of whoever is asking.
 
 **Recording a payment** is one transaction:
 
-1. Lock the tenant's unpaid charges, oldest first.
+1. Lock the charges to pay: the lease's unpaid ones, oldest first, or those the landlord chose.
 2. Work out the allocations in the API, with `Decimal`.
 3. Take the next receipt number from `organizations`. This locks that row, so payments in one organization are numbered one after the other.
 4. Save the payment and its receipt snapshot, then the allocations.
@@ -449,16 +449,16 @@ Allocations may cover any of the same tenant's leases, so credit from an old lea
 ```
 DRAFT ──activate──> ACTIVE ──end────────> ENDED
   │                   ├─────terminate───> TERMINATED
-  └──cancel──────> CANCELLED <──cancel────┘  (only before the start date)
+  └──cancel──────> CANCELLED <──cancel────┘  (only without a valid payment)
 ```
 
 | Step | What happens |
 |---|---|
-| Activate | Creates every rent charge. Fails if the dates overlap another lease on that property |
+| Activate | Creates the rent charges, from a chosen date if the lease started before the landlord used the app. Fails if the dates overlap another lease on that property |
 | Renew | Creates a new lease linked by `previous_lease_id`. The old one becomes `ENDED` when the new one starts |
 | End | At or after the agreed end. The app never does this by itself unless a renewal has started |
 | Terminate | Before the agreed end. Voids charges for periods that start after `terminated_on`; the current period stays due in full |
-| Cancel | Voids all charges |
+| Cancel | For a lease entered by mistake, or one that never took effect. Voids all charges. Refused while the lease has a valid payment |
 
 **Charge dates** are always counted from the lease start. A monthly lease starting on 31 August 2027 is due on 31/08, 30/09, 31/10, 30/11, 31/12, 31/01, 29/02 and 31/03.
 
@@ -584,13 +584,11 @@ The API rules in sections 6 and 7 (rounding, schedules, status changes) don't ex
 | | `MARJAYOUN` | مرجعيون | Marjayoun | Marjayoun |
 | | `HASBAYA` | حاصبيا | Hasbaya | Hasbaya |
 
-## 11. Questions for you
+## 11. Defaults kept at approval
 
-The default applies unless you say otherwise.
-
-| Question | Default |
+| Question | Decision |
 |---|---|
 | Can a lease have several tenants, such as a couple or flatmates? | No, one main tenant per lease |
 | If a tenant leaves with credit, should the refund be recorded? | No, the credit stays visible but the refund happens outside the app |
 
-The legal questions are in section 10 of the plan. Two affect this schema: whether the three-year minimum covers offices and shops, and what a renewal does to the protected period.
+The legal questions are in section 11 of the plan. Two affect this schema: whether the three-year minimum covers offices and shops, and what a renewal does to the protected period.

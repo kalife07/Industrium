@@ -1,0 +1,6 @@
+{
+  "name": "@industrium/api-client",
+  "private": true,
+  "version": "0.0.0",
+  "types": "./schema.d.ts"
+}

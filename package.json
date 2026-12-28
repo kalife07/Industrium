@@ -1,0 +1,27 @@
+{
+  "name": "industrium",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "dev": "pnpm run \"/^dev:/\"",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "uv run --directory apps/api uvicorn app.main:app --reload --port 4000",
+    "build": "pnpm --filter web build",
+    "db:up": "supabase start --exclude postgrest,postgres-meta,studio,realtime,edge-runtime,imgproxy,logflare,vector,supavisor",
+    "db:down": "supabase stop",
+    "api:types": "uv run --directory apps/api python -m app.openapi ../../packages/api-client/openapi.json && openapi-typescript packages/api-client/openapi.json -o packages/api-client/schema.d.ts",
+    "test": "pnpm test:unit && pnpm test:db",
+    "test:unit": "pnpm --filter web test && uv run --directory apps/api pytest -m \"not db\"",
+    "test:db": "uv run --directory apps/api pytest -m db",
+    "audit:api": "uv export --quiet --directory apps/api --format requirements-txt --output-file .venv/audit.txt && uvx pip-audit==2.10.1 --disable-pip --requirement apps/api/.venv/audit.txt",
+    "check": "pnpm check:web && pnpm check:api",
+    "check:web": "pnpm --filter web check",
+    "check:api": "uv run --directory apps/api ruff check . && uv run --directory apps/api ruff format --check . && uv run --directory apps/api mypy"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "supabase": "3.8.0",
+    "typescript": "6.0.3"
+  }
+}

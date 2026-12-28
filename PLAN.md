@@ -20,8 +20,9 @@ Versions read from PyPI and npm on 27 December 2026. Pin exact versions when sca
 | API types | `openapi-typescript` generates TypeScript types from FastAPI's OpenAPI |
 | Quality | Ruff, mypy, pytest, Vitest, Playwright end-to-end |
 | Local dev | Supabase CLI (Docker) |
+| CI | GitHub Actions, gitleaks, pip-audit, Dependabot |
 
-- **TypeScript stays on `~6.0`:** `latest` is 7.1, but typescript-eslint requires `<6.1.0`. `openapi-typescript` declares support for 5.x only, so confirm it works on 6.0 in phase 3.
+- **TypeScript stays on `~6.0`:** `latest` is 7.1, but typescript-eslint requires `<6.1.0`. `openapi-typescript` declares support for 5.x only, but works on 6.0 (checked in phase 3).
 - **Turborepo is dropped:** with one JavaScript app, plain pnpm scripts are enough.
 
 ## 2. Architecture
@@ -39,6 +40,8 @@ Browser ──> Next.js (session in httpOnly cookies) ──Bearer JWT──> Fa
 - **Uploads:** the browser uploads to a quarantine path; the API then checks the real content type and size, strips photo location data, and releases the file.
 
 ## 3. Database
+
+**Replaced by [docs/database.md](docs/database.md)**, approved on 27 December 2026. Where they differ, that file is right.
 
 Shared by every business table: `id` UUID, `organization_id`, `created_at`, `updated_at`. Money is `NUMERIC(18,2)` plus a currency; rates are `NUMERIC(18,4)`, LBP per 1 USD. Enums are text with a check constraint, which is easier to migrate than native Postgres enums.
 
@@ -107,6 +110,8 @@ Shared by every business table: `id` UUID, `organization_id`, `created_at`, `upd
 
 ## 4. API
 
+**Replaced by [docs/api.md](docs/api.md)**, approved on 27 December 2026. Where they differ, that file is right.
+
 Base path `/api/v1`. Lists are paginated, errors carry a stable `code`, and another organization's record returns 404.
 
 **Landlord** (own organization only)
@@ -146,6 +151,7 @@ Login, logout, password reset, email verification and OAuth are handled by Supab
 
 ```
 Industrium/
+  .github/                     # CI workflows, shared setup, Dependabot
   apps/
     web/
       src/app/[locale]/(auth)/ (landlord)/ (tenant)/ (admin)/
@@ -173,7 +179,7 @@ Industrium/
 
 Feature modules: organizations, properties, tenants, leases, payments, expenses, exchange_rates, tickets, documents, document_readings, dashboard, portal, admin.
 
-Root commands: `pnpm dev`, `db:up`, `db:migrate`, `db:seed`, `api:types`, `test`, `test:e2e`, `check`. They call `uv run` for the Python side.
+Root commands: `pnpm dev`, `build`, `db:up`, `db:migrate`, `db:check`, `db:seed`, `api:types`, `test`, `test:unit`, `test:db`, `test:e2e`, `check`. They call `uv run` for the Python side.
 
 ## 6. Landlord dashboard
 
@@ -247,17 +253,159 @@ if response.stop_reason != "end_turn":
 
 **Quality:** accuracy on Lebanese bills, especially handwritten Arabic, is unknown until measured. Before launch, test at least 50 real bills and 10 leases, used with permission and kept outside the repository. Proposed bar: amount and currency both right on 95% of bills. If it falls short, raise the effort level first, then decide together whether to use a larger model. After launch, `changed_fields` shows which fields landlords keep correcting.
 
-## 8. Phases
+## 8. CI pipeline (GitHub Actions)
+
+Every pull request, and every push to `main`, is checked automatically before the code is trusted. CI runs the same root commands as your computer, so a failure can be reproduced locally.
+
+It is built in **phase 3b**, right after the scaffold, because until then there is no code to check. All later phases go through it.
+
+| Job | What it catches | Starts in |
+|---|---|---|
+| `check` | Lint, format and type errors in both apps; text missing from `ar`, `fr` or `en`; left/right Tailwind classes; outdated generated API types | 3b |
+| `test` | Broken unit tests (pytest, Vitest); a web app that doesn't build | 3b |
+| `secrets` | Passwords or keys committed anywhere in the git history (gitleaks) | 3b |
+| `database` | Migrations that fail going up, down and up again; models that don't match the migrations; broken lease, money or isolation rules, on a real local Supabase | 4 |
+| `e2e` | Broken screens, in Arabic and one left-to-right language (Playwright) | 4 |
+| `ci-ok` | Passes only if every other job passed. It is the one check GitHub has to require | 3b |
+
+**`.github/workflows/ci.yml`**, as it looks from phase 4. In 3b, `database` and `e2e` are left out.
+
+```yaml
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: pnpm check
+      - run: pnpm api:types
+      - name: Generated API types are up to date
+        run: test -z "$(git status --porcelain packages/api-client)"
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: pnpm test:unit
+      - run: pnpm build
+
+  database:                      # added in phase 4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: pnpm db:up
+      - run: pnpm db:check
+      - run: pnpm test:db
+
+  e2e:                           # added in phase 4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm db:up && pnpm db:migrate && pnpm db:seed
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact /repo
+
+  ci-ok:                         # the only check GitHub has to require
+    if: always()
+    needs: [check, test, database, e2e, secrets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do test "$r" = success || exit 1; done
+```
+
+**`.github/actions/setup/action.yml`**, shared by the jobs:
+
+```yaml
+name: Setup
+description: Install Node, pnpm, Python and the locked dependencies
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6.1.1          # version comes from package.json
+    - uses: actions/setup-node@v7.2.0
+      with: { node-version-file: .nvmrc, cache: pnpm }
+    - uses: astral-sh/setup-uv@v10.4.2
+      with: { enable-cache: true }
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - run: uv sync --locked --directory apps/api
+      shell: bash
+```
+
+**New root commands:** `pnpm test:unit` (no database), `pnpm test:db` (needs `db:up`), `pnpm db:check` (migrations up, down and up again, then `alembic check`) and `pnpm build`. `pnpm test` runs both test groups.
+
+**Rules**
+
+- **No real secrets in CI.** Tests use the local Supabase and a fake Claude client, so CI never calls the Anthropic API and costs nothing there. The AI quality test in section 7 is run by hand.
+- **Read-only access,** and never the `pull_request_target` trigger, which would expose the repository to code from outside pull requests.
+- **Pinned versions.** The real file pins each action to its full commit ID, with the version in a comment.
+- **Never skip or retry a failing test to get a green result.** Fix it or remove it openly.
+- **Only fictional data,** because failed browser tests upload screenshots, kept for 7 days.
+
+**Dependency updates:** Dependabot opens grouped weekly pull requests for npm, Python and GitHub Actions, with TypeScript held below 6.1 (section 1). A separate `security.yml` runs `pnpm audit` and `pnpm audit:api` (pip-audit) weekly and when a lockfile changes. It is not a required check, so a new advisory never blocks unrelated work.
+
+**Cost:** the repository is private. GitHub Free includes $12 of Actions use a month for private repositories (checked 27 December 2026). A new push cancels the previous run of the same pull request, and every job has a time limit. If usage gets close to the limit, skip the heavy jobs for documentation-only changes.
+
+**Your part on GitHub:** after the first green run, require `ci-ok` and a pull request before merging to `main`. Enforcing this on a private repository may need a paid plan; check in phase 3b. Without it, the rule is a habit rather than a lock.
+
+**Not included:** automatic deployment. It is planned once hosting is chosen (section 11).
+
+## 9. Phases
 
 Stop for approval after each one.
 
 | Phase | Deliverable | Done when |
 |---|---|---|
-| 1. Database | `docs/database.md`: every column, index, constraint and RLS policy, plus the caza list | You approve it |
-| 2. API | `docs/api.md`: inputs, outputs, error codes and roles | You approve it |
-| 3. Scaffold | Monorepo, local Supabase, CI | `pnpm dev` and `pnpm check` work on a clean clone |
-| 4. First code | Models, first migration, RLS, seed, login, then the dashboard | Migration runs up and down; isolation tests pass; dashboard checked in Arabic and English |
-| 5a. Properties | Includes document upload for title deeds and photos | Tests pass and screens are checked, for this and every step below |
+| 1. Database | `docs/database.md`: every column, index, constraint and RLS policy, plus the caza list | Approved on 27 December 2026 |
+| 2. API | `docs/api.md`: inputs, outputs, error codes and roles | Approved on 27 December 2026 |
+| 3a. Scaffold | Monorepo, local Supabase, `.gitignore` | `pnpm dev`, `pnpm check` and `pnpm test` work on a clean clone |
+| 3b. CI pipeline | `ci.yml` with `check`, `test`, `secrets` and `ci-ok`; `security.yml`; Dependabot (section 8) | A pull request is green in under 10 minutes; a type error, a failing test and a fake key each turn it red |
+| 4. First code | Models, first migration, RLS, seed, login, then the dashboard. Adds the `database` and `e2e` CI jobs | Migration runs up and down; isolation tests pass; dashboard checked in Arabic and English; CI is green |
+| 5a. Properties | Includes document upload for title deeds and photos | CI is green and screens are checked, for this and every step below |
 | 5b. Tenants | Profiles, ID documents with access logging | |
 | 5c. Leases | Schedules, protected dates, bilingual contract PDF | Arabic PDF checked by eye |
 | 5d. Payments | Exchange rates, allocation, receipts | 20 simultaneous payments give 20 consecutive receipt numbers |
@@ -270,7 +418,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 
 **Tests always kept:** schedules for all four frequencies (month ends, leap years), conversions and rounding, partial and over-payments, protected dates, organization isolation on every module, tenant restrictions, AI failures (with a fake client, so tests cost nothing).
 
-## 9. Main risks
+## 10. Main risks
 
 | Risk | Response |
 |---|---|
@@ -281,13 +429,14 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 | ID copies | Private bucket, short-lived links, every access logged |
 | AI misreads an amount | A person confirms every value next to the original document; nothing is saved automatically |
 
-## 10. Open questions
+## 11. Open questions
 
 **For you.** The default applies unless you say otherwise.
 
 | Question | Default | Needed by |
 |---|---|---|
 | Hosting? | Supabase in Frankfurt or Paris, API container in the same region | Phase 3 |
+| Should tenants see their three-year protected end date in the portal? | No, until a lawyer confirms how it applies | Phase 5g |
 | Do tenants need phone login instead of email? | Email login; the invitation link can be sent by WhatsApp | Phase 5g |
 
 **Decided on 27 December 2026**
@@ -296,6 +445,9 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 - Costs borne by the tenant (generator, water) are recorded only, not billed.
 - Security deposits are not tracked.
 - Buildings are a text field, and shared costs are not split across units.
+- Each agency has one login. There are no employee accounts.
+- A lease has one main tenant (default kept when phase 1 was approved).
+- Refunds of tenant credit are not recorded (default kept when phase 1 was approved).
 
 **For a Lebanese lawyer, before launch**
 

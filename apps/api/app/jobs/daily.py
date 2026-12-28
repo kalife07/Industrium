@@ -1,4 +1,7 @@
-"""Once a day, shortly after midnight in Beirut: `pnpm jobs:daily`. Safe to run again.
+"""Once a day, in the night in Beirut: `pnpm jobs:daily`. Safe to run again.
+
+Online it starts at 01:10 (vercel.json), because on the day summer time begins the hour after
+midnight doesn't exist.
 
 Ends leases whose renewal has started, updates which properties are rented, and deletes uploads
 that were never finished.

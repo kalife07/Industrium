@@ -1,0 +1,6 @@
+# Only what the running API needs. Settings such as .env must never be copied into an image.
+*
+!app
+!pyproject.toml
+!uv.lock
+**/__pycache__

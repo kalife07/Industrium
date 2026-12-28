@@ -42,6 +42,7 @@ Versions checked 27 December 2026. Pin exact versions.
 | AI | Claude Haiku 5.5 through the official `anthropic` Python SDK |
 | Tests | pytest, Vitest, Playwright |
 | CI | GitHub Actions |
+| Hosting (test version) | Vercel, from `vercel.json`; the API runs there from `apps/api/Dockerfile` |
 
 Naming: Python and the database use `snake_case`; JSON uses `camelCase` through Pydantic aliases.
 
@@ -73,13 +74,14 @@ apps/
       pdf/templates/      # receipts and leases, per language
       ai/                 # Claude client, versioned prompts, output schemas
       jobs/               # daily: ended leases, property status, unfinished uploads
-      scripts/            # migration checks, API role password
+      scripts/            # migration checks, API role password, setting up the online version
       seed.py
     migrations/           # Alembic, including row-level security policies
     tests/
 packages/
   api-client/             # generated from OpenAPI
-supabase/                 # local config
+supabase/                 # local config, also the source of the online sign-in settings
+vercel.json               # what runs online: the web app, the private API and the daily job
 docs/
 ```
 
@@ -94,6 +96,7 @@ pnpm db:down        # stop it, keeping the data
 pnpm db:migrate     # apply Alembic migrations, set the app_api role's password, create the file bucket
 pnpm db:check       # migrations up, down, up again; models match them (throwaway database)
 pnpm db:seed        # fictional demo data; running it again replaces the demo organization
+pnpm online <step>  # migrate, sign-in, demo or check: the hosted project, from .env.online (docs/launch.md)
 pnpm jobs:daily     # ends renewed leases, refreshes property status, deletes unfinished uploads
 pnpm api:types      # regenerate packages/api-client from OpenAPI
 pnpm test           # test:unit + test:db
@@ -190,6 +193,8 @@ Confirm with a Lebanese lawyer before launch, and don't guess in code:
 - Tables live in the `app` schema, which is not exposed through Supabase's Data API. The API's database role cannot bypass row-level security.
 - IDs, passports, title deeds and leases live in a private bucket, served through short-lived signed URLs after a permission check. Log every access to an identity document.
 - Validate uploads by content, not extension, and cap their size. Strip location data from photos.
+- On Vercel, all parts share the same settings. The owner's `MIGRATION_DATABASE_URL` is never one of them.
+- Supabase's secret key on the web server only passes on the visitor's address at sign-in. `lib/supabase.ts` exposes nothing but Auth, so keep it that way.
 - Never log tokens, passwords, ID numbers or document URLs. Never commit `.env`. Seeds use fictional people only.
  
 ## AI document reading

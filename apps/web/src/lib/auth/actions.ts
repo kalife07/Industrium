@@ -8,7 +8,7 @@ import { redirect } from "@/i18n/navigation";
 import { ApiError, apiPost } from "../api";
 import { type FormState, read } from "../form";
 import { toE164 } from "../phone";
-import { getSupabase } from "../supabase";
+import { getAuth } from "../supabase";
 import { isEmail, MIN_PASSWORD_LENGTH } from "./form";
 
 async function goTo(href: string): Promise<never> {
@@ -39,8 +39,8 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   if (!password) fields.password = t("required");
   if (Object.keys(fields).length) return { fields, values: { email } };
 
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const auth = await getAuth();
+  const { error } = await auth.signInWithPassword({ email, password });
   if (error?.code === "email_not_confirmed") return goTo("/check-email");
   if (error) return { message: await explain(error), values: { email } };
   return goTo("/dashboard");
@@ -54,8 +54,8 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   }
   if (Object.keys(fields).length) return { fields, values: { email } };
 
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.signUp({
+  const auth = await getAuth();
+  const { error } = await auth.signUp({
     email,
     password,
     options: { data: { locale: await getLocale() } }, // the language of the emails
@@ -70,16 +70,16 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
 export async function resendConfirmation(_: FormState, form: FormData): Promise<FormState> {
   const { t, email, fields } = await checkEmail(form);
   if (fields.email) return { fields, values: { email } };
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.resend({ type: "signup", email });
+  const auth = await getAuth();
+  const { error } = await auth.resend({ type: "signup", email });
   if (error) return { message: await explain(error), values: { email } };
   return { done: t("emailSent") };
 }
 
 /** Opening the link only shows a button, because mail scanners open links by themselves. */
 export async function confirmEmail(tokenHash: string): Promise<FormState> {
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash });
+  const auth = await getAuth();
+  const { error } = await auth.verifyOtp({ type: "email", token_hash: tokenHash });
   if (error) return { message: (await getTranslations("form"))("linkInvalid") };
   return goTo("/dashboard");
 }
@@ -87,8 +87,8 @@ export async function confirmEmail(tokenHash: string): Promise<FormState> {
 export async function forgotPassword(_: FormState, form: FormData): Promise<FormState> {
   const { t, email, fields } = await checkEmail(form);
   if (fields.email) return { fields, values: { email } };
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  const auth = await getAuth();
+  const { error } = await auth.resetPasswordForEmail(email);
   if (error) return { message: await explain(error), values: { email } };
   return { done: t("emailSent") };
 }
@@ -104,22 +104,22 @@ export async function resetPassword(
   if (password.length < MIN_PASSWORD_LENGTH) {
     return { fields: { password: t("passwordShort", { length: MIN_PASSWORD_LENGTH }) } };
   }
-  const supabase = await getSupabase();
-  const link = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
+  const auth = await getAuth();
+  const link = await auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
   if (link.error) return { message: t("linkInvalid") };
 
-  const { error } = await supabase.auth.updateUser({ password });
+  const { error } = await auth.updateUser({ password });
   if (error && error.code !== "same_password") {
-    await supabase.auth.signOut({ scope: "local" });
+    await auth.signOut({ scope: "local" });
     return { message: `${await explain(error)} ${t("linkUsed")}` };
   }
-  await supabase.auth.signOut({ scope: "others" }); // whoever knew the old password
+  await auth.signOut({ scope: "others" }); // whoever knew the old password
   return goTo("/dashboard");
 }
 
 export async function signOut(): Promise<void> {
-  const supabase = await getSupabase();
-  await supabase.auth.signOut({ scope: "local" });
+  const auth = await getAuth();
+  await auth.signOut({ scope: "local" });
   await goTo("/sign-in");
 }
 

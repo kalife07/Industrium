@@ -169,7 +169,7 @@ Industrium/
         pdf/templates/         # receipts/ and leases/v1/, per language
         ai/                    # Claude client, versioned prompts, output schemas
         jobs/                  # daily: ended leases, property status, unfinished uploads
-        scripts/               # migration checks, API role password
+        scripts/               # migration checks, API role password, setting up the online version
         seed.py
       migrations/              # Alembic, including RLS policies
       tests/
@@ -395,7 +395,7 @@ The `database` and `e2e` jobs also copy the two `.env.example` files, which hold
 
 **Your part on GitHub:** after the first green run, require `ci-ok` and a pull request before merging to `main`. Enforcing this on a private repository may need a paid plan; check in phase 3b. Without it, the rule is a habit rather than a lock.
 
-**Not included yet:** automatic deployment. It is added in Launch 1 (section 12).
+**Deployment:** Vercel builds `main` by itself and puts it online once `ci-ok` is green, so GitHub holds no key to it. CI doesn't build the API's container image. If a build fails, the previous version stays online.
 
 ## 9. Phases
 
@@ -411,9 +411,9 @@ Stop for approval after each one.
 | 5a. Properties | Includes document upload for title deeds and photos. The list shows a building with several units as one entry, which opens its units | Approved on 28 December 2026 |
 | 5b. Tenants | Profiles, ID documents with access logging. A tenant who never had a lease can be deleted; one who has can be archived, which hides them from the list and keeps their leases and receipts | Approved on 28 December 2026 |
 | 5c. Leases | Schedules, another rent for some periods, rent changes on an active lease, protected dates, bilingual contract PDF. The daily job, which also deletes uploads that were never finished. An archived tenant is restored before getting a new lease | Approved on 28 December 2026 |
-| 5d. Payments | Exchange rates, allocation, receipts, and a settings page for the rate and the agency's details | 20 simultaneous payments give 20 consecutive receipt numbers. CI is green and screens are checked, for this and every step below |
+| 5d. Payments | Exchange rates, allocation, receipts, and a settings page for the rate and the agency's details | Approved on 28 December 2026 |
 | Launch 1. Private test version | The app online with fictional data only (section 12) | You can sign in and record a payment from your phone |
-| 5e. Expenses | Categories, who bears the cost | |
+| 5e. Expenses | Categories, who bears the cost | CI is green and screens are checked, for this and every step below |
 | 5f. Tickets | Landlord side, photos, status flow | |
 | 5g. Tenant portal | Invitations, receipts, leases, tickets | A tenant is refused on every landlord endpoint |
 | 5h. AI document reading | Bills, then leases | Quality bar in section 7 is met; every form still works with AI off |
@@ -433,7 +433,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 | Contract wording | Templates stay marked "draft" until a Lebanese lawyer approves them |
 | Pillow has a known weakness without a fix yet (CVE-2026-137940) | It is in an image-arithmetic feature the app never uses, reached through TIFF files, which are refused. The weekly security check stays red until Pillow is updated, on purpose |
 | ID copies | Private bucket, short-lived links, every access logged |
-| One busy network blocks everyone's sign-in: Supabase limits attempts per IP address, and all of ours come from the web server | Before launch, turn on Supabase's IP forwarding, which needs a secret key on the web server. Also set up a real email sender |
+| One busy network blocks everyone's sign-in: Supabase limits attempts per IP address, and all of ours come from the web server | The web server passes on each visitor's address with Supabase's secret key, which it uses for sign-in only. `pnpm online sign-in` turns this on and connects the email sender |
 | AI misreads an amount | A person confirms every value next to the original document; nothing is saved automatically |
 
 ## 11. Open questions
@@ -442,7 +442,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 
 | Question | Default | Needed by |
 |---|---|---|
-| Hosting? | Supabase in Frankfurt or Paris, API container in the same region | Launch 1 |
+| Hosting and email sender? | Hosting: Vercel in Frankfurt (you chose it, 28 December 2026), next to a free Supabase project. Still open: the plan (Pro at $20 a month, or Hobby) and the email sender. See [docs/launch.md](docs/launch.md) | Launch 1 |
 | Should tenants see their three-year protected end date in the portal? | No, until a lawyer confirms how it applies | Phase 5g |
 | Do tenants need phone login instead of email? | Email login; the invitation link can be sent by WhatsApp | Phase 5g |
 
@@ -472,20 +472,20 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 
 Until Launch 1, everything runs on your computer and nothing is online.
 
-**Launch 1: private test version, after phase 5d.** Fictional data only.
+**Launch 1: private test version, after phase 5d.** Fictional data only. The steps are in [docs/launch.md](docs/launch.md).
 
 | Step | Who |
 |---|---|
 | Create the Supabase project in Frankfurt or Paris and choose its database password | You |
-| Choose where the web app and the API run, in or near the same region | You, from a short comparison I prepare |
+| Choose where the web app and the API run, in or near the same region | You chose Vercel |
 | Put the keys and passwords in the hosting settings, never in the chat or in git | You, from a list I prepare |
-| Create the tables with `pnpm db:migrate`, never by hand in Supabase's SQL editor | You run it, I prepare it |
+| Create the tables with `pnpm online migrate`, never by hand in Supabase's SQL editor | You run it, I prepare it |
 | Create the private file storage and copy the sign-in settings and email texts | You run it, I prepare it |
 | Connect an email sender, for confirmation and password emails | You create the account, I connect it |
 | Pass on each visitor's own address at sign-in, so Supabase's limits apply per person | Me |
 | Deploy from `main` once `ci-ok` is green | Me |
 
-Not tried yet on a hosted Supabase project: the `app_api` role, sign-in through the connection pooler, and file storage. That is a main reason for having a test version.
+Not tried yet on a hosted Supabase project: the `app_api` role, sign-in through the connection pooler, and file storage. That is a main reason for having a test version. `pnpm online check` tries each of them.
 
 **Launch 2: real launch, after phase 5h.** Real people's data goes in only when all of this is done:
 
@@ -495,3 +495,7 @@ Not tried yet on a hosted Supabase project: the `app_api` role, sign-in through 
 - A security check of the whole app is done, and what it found is fixed.
 - Someone is told when the app is down or returns errors.
 - A native reader has checked the Arabic and French texts.
+- The app is on a paid Vercel plan. Its free plan doesn't allow commercial use.
+- Vercel's Services, containers and schedules, in beta in December 2026, have been checked again.
+- The API has at least 1 GB of memory (Vercel gives 2 GB), so two large scans at the same time can't stop it.
+- The API's container image gets regular security updates.

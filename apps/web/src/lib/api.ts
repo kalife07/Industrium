@@ -5,7 +5,7 @@ import type { components, paths } from "@industrium/api-client";
 import { notFound } from "next/navigation";
 
 import { env } from "./env";
-import { getSupabase } from "./supabase";
+import { getAuth } from "./supabase";
 
 export type Schemas = components["schemas"];
 
@@ -77,7 +77,7 @@ async function send(
   path: string,
   { body, seconds = 10, idempotencyKey }: SendOptions = {},
 ): Promise<unknown> {
-  const { data } = await (await getSupabase()).auth.getSession();
+  const { data } = await (await getAuth()).getSession();
   if (!data.session) throw new ApiError("NOT_AUTHENTICATED");
 
   let response: Response;

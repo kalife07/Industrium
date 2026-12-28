@@ -29,6 +29,10 @@ The web app runs on http://localhost:3000, and the API documentation on http://l
 
 Running `pnpm db:seed` again replaces everything in the demo organization. Other accounts are left alone.
 
+## Online
+
+[docs/launch.md](docs/launch.md) explains how the test version is put online. Vercel deploys `main`.
+
 ## Before opening a pull request
 
 ```bash

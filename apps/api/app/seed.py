@@ -100,7 +100,7 @@ class Receipt:
 class Demo:
     """Collects the rows of one organization."""
 
-    def __init__(self, user: UUID, now: date) -> None:
+    def __init__(self, user: UUID, now: date, email: str = EMAIL) -> None:
         self.today = now
         self.month = now.replace(day=1)
         self.organization = uuid4()
@@ -121,7 +121,7 @@ class Demo:
                 organization_id=self.organization,
                 role=Role.LANDLORD,
                 full_name="Rana Example",
-                email=EMAIL,
+                email=email,
                 phone="+96170000100",
                 locale=Locale.AR,
             ),
@@ -484,6 +484,26 @@ async def remove_demo(connection: AsyncConnection, user: UUID) -> list[str]:
         organizations.delete().where(organizations.c.id == organization)  # type: ignore[attr-defined]
     )
     return paths
+
+
+async def fill_own_account(url: str, email: str) -> None:
+    """For the test version online, where a login with a known password would let anyone in.
+    It only fills an account that has nothing yet, and never removes anything."""
+    engine = create_async_engine(url, poolclass=NullPool)
+    async with engine.begin() as connection:
+        user = await connection.scalar(
+            text("SELECT id FROM auth.users WHERE email = :email AND email_confirmed_at NOTNULL"),
+            {"email": email},
+        )
+        if user is None:
+            raise SystemExit("No confirmed account has this email. Sign up in the app first.")
+        known = text("SELECT count(*) FROM app.users WHERE id = :id")
+        if await connection.scalar(known, {"id": user}):
+            raise SystemExit("This account already has an agency. Sign up with another email.")
+        async with AsyncSession(connection) as session:
+            await add_in_order(session, Demo(UUID(str(user)), today(), email).build())
+            await session.commit()
+    await engine.dispose()
 
 
 async def main() -> None:

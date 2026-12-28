@@ -27,7 +27,7 @@ logging.getLogger("httpx2").setLevel(logging.WARNING)  # it logs every address, 
 class Storage:
     def __init__(self, url: str, key: str, bucket: str = BUCKET) -> None:
         self._url = f"{url.rstrip('/')}/storage/v1"
-        self._bucket = bucket
+        self.bucket = bucket
         self._http = httpx2.AsyncClient(headers={"apikey": key}, timeout=30)
 
     async def close(self) -> None:
@@ -36,20 +36,20 @@ class Storage:
     async def upload_link(self, path: str) -> tuple[str, datetime]:
         """Lets the browser send one file, once, without seeing our key."""
         expires_at = datetime.now(UTC) + UPLOAD_LINK
-        answer = await self._send("POST", f"/object/upload/sign/{self._bucket}/{quote(path)}")
+        answer = await self._send("POST", f"/object/upload/sign/{self.bucket}/{quote(path)}")
         return self._url + answer.json()["url"], expires_at
 
     async def read(self, path: str) -> bytes | None:
         """The file, or None if it isn't there."""
         answer = await self._send(
-            "GET", f"/object/{self._bucket}/{quote(path)}", may_be_missing=True
+            "GET", f"/object/{self.bucket}/{quote(path)}", may_be_missing=True
         )
         return answer.content if answer.is_success else None
 
     async def save(self, path: str, content: bytes, mime_type: str) -> None:
         await self._send(
             "POST",
-            f"/object/{self._bucket}/{quote(path)}",
+            f"/object/{self.bucket}/{quote(path)}",
             content=content,
             headers={"Content-Type": mime_type, "x-upsert": "true"},
         )
@@ -60,7 +60,7 @@ class Storage:
             return {}
         answer = await self._send(
             "POST",
-            f"/object/sign/{self._bucket}",
+            f"/object/sign/{self.bucket}",
             json={"expiresIn": int(lasting.total_seconds()), "paths": list(paths)},
         )
         return {
@@ -73,9 +73,13 @@ class Storage:
         """Runs after the answer was sent, so a failure is only logged. The file is unreachable."""
         try:
             for some in batched(paths, 1000, strict=False):  # the most Supabase takes at once
-                await self._send("DELETE", f"/object/{self._bucket}", json={"prefixes": some})
+                await self._send("DELETE", f"/object/{self.bucket}", json={"prefixes": some})
         except ApiError:
             logger.error("%d stored files could not be deleted", len(paths))
+
+    async def bucket_rules(self) -> dict[str, Any] | None:
+        answer = await self._send("GET", f"/bucket/{self.bucket}", may_be_missing=True)
+        return answer.json() if answer.is_success else None
 
     async def ensure_bucket(self) -> None:
         """Private, with the same limits as the API, so storage refuses the rest by itself."""
@@ -84,11 +88,10 @@ class Storage:
             "file_size_limit": MAX_BYTES,
             "allowed_mime_types": list(MIME_TYPES),
         }
-        existing = await self._send("GET", f"/bucket/{self._bucket}", may_be_missing=True)
-        if existing.is_success:
-            await self._send("PUT", f"/bucket/{self._bucket}", json=rules)
+        if await self.bucket_rules():
+            await self._send("PUT", f"/bucket/{self.bucket}", json=rules)
         else:
-            names = {"id": self._bucket, "name": self._bucket}
+            names = {"id": self.bucket, "name": self.bucket}
             await self._send("POST", "/bucket", json=names | rules)
 
     async def _send(

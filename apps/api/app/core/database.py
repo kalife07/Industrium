@@ -16,6 +16,10 @@ def get_engine() -> AsyncEngine:
     return create_async_engine(
         str(get_settings().database_url),
         pool_pre_ping=True,
+        # Supabase's session pooler allows 15 connections on the smallest plan, and Vercel may run
+        # several copies of the API at the same time.
+        pool_size=2,
+        max_overflow=3,
         connect_args={"timeout": 5},
     )
 

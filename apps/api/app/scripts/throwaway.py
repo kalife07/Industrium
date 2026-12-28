@@ -15,11 +15,11 @@ from app.core.config import get_migration_settings
 API_FOLDER = Path(__file__).parents[2]
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
-# The two things the migrations expect Supabase to have made already.
+# The things the migrations and the demo data expect Supabase to have made already.
 SUPABASE_STUB = """
 CREATE SCHEMA extensions;
 CREATE SCHEMA auth;
-CREATE TABLE auth.users (id uuid PRIMARY KEY, email text);
+CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz);
 """
 
 

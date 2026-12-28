@@ -3,11 +3,14 @@ from functools import lru_cache
 from pydantic import HttpUrl, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# An error about a wrong value must not print it: it could be a password.
+CONFIG = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
+
 
 class Settings(BaseSettings):
     """What the running API needs."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = CONFIG
 
     # Must be the app_api role, which can't bypass row-level security.
     database_url: PostgresDsn
@@ -23,7 +26,7 @@ class Settings(BaseSettings):
 class MigrationSettings(BaseSettings):
     """What migrations and the seed need. The running API never gets this."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = CONFIG
 
     migration_database_url: PostgresDsn
 

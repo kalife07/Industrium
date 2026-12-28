@@ -1,8 +1,9 @@
+import type { CookieMethodsServer } from "@supabase/ssr";
 import createMiddleware from "next-intl/middleware";
 import type { NextRequest, NextResponse } from "next/server";
 
 import { routing } from "./i18n/routing";
-import { createSupabase } from "./lib/supabase";
+import { createAuth } from "./lib/supabase";
 
 const withLocale = createMiddleware(routing);
 
@@ -11,7 +12,7 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
   const applyToResponse: ((response: NextResponse) => void)[] = [];
 
   if (request.cookies.getAll().some(({ name }) => name.startsWith("session"))) {
-    const supabase = createSupabase({
+    const cookies: CookieMethodsServer = {
       getAll: () => request.cookies.getAll(),
       setAll: (changes, headers) => {
         // The page about to be rendered must see the new session too.
@@ -22,8 +23,8 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
           for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
         });
       },
-    });
-    await supabase.auth.getClaims(); // renews the session if it has expired
+    };
+    await createAuth(cookies, request.headers).getClaims(); // renews the session if it has expired
   }
 
   const response = withLocale(request);

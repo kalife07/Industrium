@@ -1,0 +1,355 @@
+"""Demo data for local development. Everyone here is fictional, and dates follow today's date.
+
+Running it again replaces the demo organization and leaves everything else alone.
+"""
+
+import asyncio
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+import httpx2
+from pydantic import HttpUrl
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.core.clock import today
+from app.core.config import MigrationSettings
+from app.models import (
+    Base,
+    ExchangeRate,
+    Expense,
+    Lease,
+    Organization,
+    Payment,
+    PaymentAllocation,
+    Property,
+    RentCharge,
+    Tenant,
+    Ticket,
+    User,
+)
+from app.models.enums import (
+    Caza,
+    CostBearer,
+    Currency,
+    ExpenseCategory,
+    LeaseStatus,
+    Locale,
+    PaymentFrequency,
+    PaymentMethod,
+    PropertyStatus,
+    PropertyType,
+    Role,
+    TicketCategory,
+    TicketStatus,
+)
+from app.modules.leases.schedule import ONE_DAY, add_months, periods, protected_end_date
+from app.money.conversion import usd_to_lbp
+from app.scripts.rows import add_in_order
+from app.scripts.throwaway import refuse_unless_local
+
+EMAIL = "demo@example.com"
+PASSWORD = "demo-only-password"  # noqa: S105
+DEMO_RATE = Decimal(89_500)
+
+
+class SeedSettings(MigrationSettings):
+    supabase_url: HttpUrl
+    supabase_publishable_key: str
+
+
+class Demo:
+    """Collects the rows of one organization."""
+
+    def __init__(self, user: UUID, now: date) -> None:
+        self.today = now
+        self.month = now.replace(day=1)
+        self.organization = uuid4()
+        self.user = user
+        self.receipts = 0
+        self.rows: list[Base] = [
+            Organization(
+                id=self.organization,
+                name="Cedar Rentals",
+                name_ar="الأرز للإيجارات",
+                phone="+96170000100",
+                address="Dbayeh, Metn",
+            ),
+            User(
+                id=user,
+                organization_id=self.organization,
+                role=Role.LANDLORD,
+                full_name="Rana Example",
+                email=EMAIL,
+                phone="+96170000100",
+                locale=Locale.AR,
+            ),
+        ]
+
+    def unit(
+        self, reference: str, type: PropertyType, caza: Caza, city: str, **more: object
+    ) -> Property:
+        unit = Property(
+            id=uuid4(),
+            organization_id=self.organization,
+            reference=reference,
+            type=type,
+            caza=caza,
+            city=city,
+            **more,
+        )
+        self.rows.append(unit)
+        return unit
+
+    def lease(
+        self,
+        unit: Property,
+        tenant: str,
+        phone: str,
+        rent: int,
+        start: date,
+        months: int,
+        *,
+        currency: Currency = Currency.USD,
+        frequency: PaymentFrequency = PaymentFrequency.MONTHLY,
+        is_seasonal: bool = False,
+    ) -> tuple[Lease, list[RentCharge]]:
+        """An active lease with all its charges."""
+        renter = Tenant(
+            id=uuid4(), organization_id=self.organization, full_name=tenant, phone=phone
+        )
+        lease = Lease(
+            id=uuid4(),
+            organization_id=self.organization,
+            property_id=unit.id,
+            tenant_id=renter.id,
+            status=LeaseStatus.ACTIVE,
+            signed_on=start - timedelta(days=10),
+            start_date=start,
+            end_date=add_months(start, months) - ONE_DAY,
+            protected_end_date=None if is_seasonal else protected_end_date(start),
+            is_seasonal=is_seasonal,
+            rent_amount=Decimal(rent),
+            currency=currency,
+            payment_frequency=frequency,
+        )
+        unit.status = PropertyStatus.RENTED
+        charges = [
+            RentCharge(
+                id=uuid4(),
+                organization_id=self.organization,
+                lease_id=lease.id,
+                sequence=period.sequence,
+                period_start=period.start,
+                period_end=period.end,
+                due_date=period.start,
+                amount=lease.rent_amount,
+                currency=currency,
+            )
+            for period in periods(lease.start_date, lease.end_date, frequency)
+        ]
+        self.rows += [renter, lease, *charges]
+        return lease, charges
+
+    def pay(
+        self, lease: Lease, charge: RentCharge, amount: Decimal | None = None, *, lbp: bool = False
+    ) -> None:
+        """Pays a charge, or part of it, a few days after it was due. `lbp` pays USD rent in LBP."""
+        covered = amount or charge.amount
+        paid = usd_to_lbp(covered, DEMO_RATE) if lbp else covered
+        currency = Currency.LBP if lbp else charge.currency
+        self.receipts += 1
+        payment = Payment(
+            id=uuid4(),
+            organization_id=self.organization,
+            tenant_id=lease.tenant_id,
+            lease_id=lease.id,
+            amount=paid,
+            currency=currency,
+            method=PaymentMethod.CASH,
+            received_on=min(charge.due_date + timedelta(days=3), self.today),
+            exchange_rate=DEMO_RATE if currency is Currency.LBP else None,
+            receipt_number=self.receipts,
+            receipt_snapshot={},
+            idempotency_key=uuid4(),
+        )
+        self.rows += [
+            payment,
+            PaymentAllocation(
+                organization_id=self.organization,
+                payment_id=payment.id,
+                rent_charge_id=charge.id,
+                amount_in_charge_currency=covered,
+                amount_in_payment_currency=paid,
+                exchange_rate=DEMO_RATE if currency is not charge.currency else None,
+            ),
+        ]
+
+    def due(self, charges: list[RentCharge]) -> list[RentCharge]:
+        return [charge for charge in charges if charge.due_date <= self.today]
+
+    def ticket(
+        self, unit: Property, category: TicketCategory, title: str, status: TicketStatus
+    ) -> None:
+        self.rows.append(
+            Ticket(
+                organization_id=self.organization,
+                property_id=unit.id,
+                opened_by_user_id=self.user,
+                category=category,
+                title=title,
+                status=status,
+                resolved_at=datetime.now(UTC) if status is TicketStatus.RESOLVED else None,
+            )
+        )
+
+    def build(self) -> list[Base]:
+        flat, shop = PropertyType.APARTMENT, PropertyType.RETAIL
+        cedar = {"building": "Cedar"}
+        a1 = self.unit("A1", flat, Caza.METN, "Dbayeh", floor="1", area_m2=Decimal(140), **cedar)
+        a2 = self.unit("A2", flat, Caza.METN, "Dbayeh", floor="2", area_m2=Decimal(140), **cedar)
+        self.unit("A3", flat, Caza.METN, "Dbayeh", floor="3", area_m2=Decimal(160), **cedar)
+        office = self.unit("B1", PropertyType.OFFICE, Caza.BEIRUT, "Beirut", building="Hamra 12")
+        store = self.unit("C1", shop, Caza.TRIPOLI, "Tripoli")
+        chalet = self.unit("D1", PropertyType.CHALET, Caza.KESERWAN, "Faraya")
+        house = self.unit("E1", flat, Caza.SIDON, "Sidon", floor="4")
+        works = self.unit("F1", flat, Caza.ZAHLE, "Zahle")
+        works.status = PropertyStatus.UNDER_RENOVATION
+
+        # Past its agreed end, but the tenant is still protected. Pays partly in LBP.
+        lease, charges = self.lease(
+            a1, "Karim Haddad", "+96170000001", 650, add_months(self.month, -13), 12
+        )
+        for charge in self.due(charges):
+            self.pay(lease, charge, lbp=charge.sequence % 4 == 0)
+
+        # Ends soon, and owes the last two months and a part of the one before.
+        lease, charges = self.lease(
+            a2, "Maya Khoury", "+96170000002", 500, add_months(self.month, -10), 12
+        )
+        *paid, partly, _, _ = self.due(charges)
+        for charge in paid:
+            self.pay(lease, charge)
+        self.pay(lease, partly, Decimal(200))
+
+        quarterly = {"frequency": PaymentFrequency.QUARTERLY}
+        lease, charges = self.lease(
+            office,
+            *("Nour Studio", "+96170000003", 2400, add_months(self.month, -6), 36),
+            **quarterly,  # type: ignore[arg-type]
+        )
+        for charge in self.due(charges):
+            self.pay(lease, charge)
+
+        lease, charges = self.lease(
+            store,
+            *("Omar Trading", "+96170000004", 45_000_000, add_months(self.month, -8), 36),
+            currency=Currency.LBP,
+        )
+        for charge in self.due(charges)[:-1]:
+            self.pay(lease, charge)
+
+        lease, charges = self.lease(
+            chalet,
+            *("Lea Saad", "+96170000005", 900, add_months(self.month, -1), 4),
+            is_seasonal=True,
+        )
+        for charge in self.due(charges):
+            self.pay(lease, charge)
+
+        lease, charges = self.lease(
+            house,
+            *("Hassan Nasser", "+96170000006", 7200, add_months(self.month, -4), 36),
+            frequency=PaymentFrequency.ANNUAL,
+        )
+        self.pay(lease, charges[0])
+
+        self.ticket(a1, TicketCategory.PLUMBING, "Kitchen sink leaks", TicketStatus.OPEN)
+        self.ticket(a2, TicketCategory.ELEVATOR, "Elevator stops at floor 2", TicketStatus.OPEN)
+        self.ticket(office, TicketCategory.ELECTRICAL, "No light", TicketStatus.IN_PROGRESS)
+        self.ticket(store, TicketCategory.GENERATOR, "Generator noise", TicketStatus.RESOLVED)
+
+        self.rows += [
+            ExchangeRate(
+                organization_id=self.organization,
+                rate=DEMO_RATE,
+                effective_date=self.today - timedelta(days=5),
+                set_by_user_id=self.user,
+            ),
+            Expense(
+                organization_id=self.organization,
+                building="Cedar",
+                category=ExpenseCategory.GENERATOR,
+                borne_by=CostBearer.TENANT,
+                amount=Decimal(320),
+                currency=Currency.USD,
+                incurred_on=self.month,
+            ),
+            Expense(
+                organization_id=self.organization,
+                property_id=house.id,
+                category=ExpenseCategory.REPAIR,
+                borne_by=CostBearer.LANDLORD,
+                amount=Decimal(4_500_000),
+                currency=Currency.LBP,
+                exchange_rate=DEMO_RATE,
+                incurred_on=self.month,
+            ),
+        ]
+        self.rows[0].next_receipt_number = self.receipts + 1  # type: ignore[attr-defined]
+        return self.rows
+
+
+async def demo_login(connection: AsyncConnection, settings: SeedSettings) -> UUID:
+    """The same sign-up as in the app, but the email counts as confirmed."""
+    find = text("SELECT id FROM auth.users WHERE email = :email")
+    user = await connection.scalar(find, {"email": EMAIL})
+    if user is None:
+        async with httpx2.AsyncClient() as http:
+            response = await http.post(
+                f"{str(settings.supabase_url).rstrip('/')}/auth/v1/signup",
+                headers={"apikey": settings.supabase_publishable_key},
+                json={"email": EMAIL, "password": PASSWORD},
+            )
+        response.raise_for_status()
+        user = UUID(response.json()["id"])
+        await connection.execute(
+            text("UPDATE auth.users SET email_confirmed_at = now() WHERE id = :id"), {"id": user}
+        )
+    return UUID(str(user))
+
+
+async def remove_demo(connection: AsyncConnection, user: UUID) -> None:
+    """Only the organization of the demo login."""
+    organization = await connection.scalar(
+        text("SELECT organization_id FROM app.users WHERE id = :id"), {"id": user}
+    )
+    if organization is None:
+        return
+    for table in reversed(Base.metadata.sorted_tables):
+        if "organization_id" in table.columns:
+            await connection.execute(table.delete().where(table.c.organization_id == organization))
+    organizations = Organization.__table__
+    await connection.execute(
+        organizations.delete().where(organizations.c.id == organization)  # type: ignore[attr-defined]
+    )
+
+
+async def main() -> None:
+    settings = SeedSettings()
+    refuse_unless_local(settings.migration_database_url)
+    engine = create_async_engine(str(settings.migration_database_url), poolclass=NullPool)
+    async with engine.begin() as connection:
+        user = await demo_login(connection, settings)
+        await remove_demo(connection, user)
+        async with AsyncSession(connection) as session:
+            await add_in_order(session, Demo(user, today()).build())
+            await session.commit()
+    await engine.dispose()
+    print(f"Demo login: {EMAIL} / {PASSWORD}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

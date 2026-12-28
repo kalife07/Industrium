@@ -8,5 +8,154 @@
     "ar": "العربية",
     "fr": "Français",
     "en": "English"
+  },
+  "navigation": {
+    "signOut": "Se déconnecter"
+  },
+  "form": {
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "passwordHint": "Au moins {length} caractères",
+    "phoneHint": "Facultatif. Exemple : 70 123 456",
+    "required": "Ce champ est obligatoire",
+    "invalid": "Cette valeur n’est pas valide",
+    "emailInvalid": "Saisissez une adresse e-mail valide",
+    "passwordShort": "Le mot de passe doit contenir au moins {length} caractères",
+    "phoneInvalid": "Saisissez un numéro valide, avec l’indicatif du pays s’il n’est pas libanais",
+    "wrongCredentials": "Adresse e-mail ou mot de passe incorrect",
+    "weakPassword": "Ce mot de passe est trop facile à deviner. Choisissez-en un autre",
+    "tooManyAttempts": "Trop de tentatives. Réessayez dans quelques minutes",
+    "tryLater": "L’opération a échoué. Réessayez dans un instant",
+    "linkInvalid": "Ce lien n’est pas valide ou a expiré. Demandez-en un nouveau",
+    "linkUsed": "Le lien ne sert qu’une fois : demandez-en un nouveau",
+    "emailSent": "Si cette adresse est enregistrée, vous recevrez un message dans quelques minutes"
+  },
+  "signIn": {
+    "title": "Se connecter",
+    "submit": "Se connecter",
+    "forgot": "Mot de passe oublié ?",
+    "noAccount": "Pas encore de compte ?",
+    "signUp": "Créer un compte"
+  },
+  "signUp": {
+    "title": "Créer un compte",
+    "intro": "Pour les propriétaires et les gestionnaires. Nous vous enverrons un message pour confirmer votre adresse.",
+    "submit": "Créer le compte",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "signIn": "Se connecter"
+  },
+  "checkEmail": {
+    "title": "Consultez vos e-mails",
+    "intro": "Nous vous avons envoyé un lien pour confirmer votre adresse. Ouvrez-le pour continuer.",
+    "haveAccount": "Si un compte existe déjà à cette adresse, vous ne recevrez pas de message.",
+    "signIn": "Se connecter",
+    "notReceived": "Rien reçu ?",
+    "resend": "Renvoyer le lien"
+  },
+  "confirm": {
+    "title": "Confirmer votre adresse",
+    "intro": "Appuyez sur le bouton pour terminer la création de votre compte.",
+    "submit": "Confirmer"
+  },
+  "forgotPassword": {
+    "title": "Mot de passe oublié",
+    "intro": "Saisissez votre adresse et nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+    "submit": "Envoyer le lien"
+  },
+  "resetPassword": {
+    "title": "Choisir un nouveau mot de passe",
+    "submit": "Enregistrer le mot de passe",
+    "newLink": "Demander un nouveau lien"
+  },
+  "onboarding": {
+    "title": "Préparons votre compte",
+    "intro": "Ces informations figureront sur les reçus et les contrats. Vous pourrez les modifier.",
+    "name": "Nom de l’agence ou du propriétaire",
+    "nameHint": "Si vous gérez vos propres biens, indiquez votre nom",
+    "fullName": "Votre nom complet",
+    "phone": "Téléphone",
+    "submit": "Continuer"
+  },
+  "accountStatus": {
+    "suspended": {
+      "title": "Ce compte est suspendu",
+      "text": "Vous ne pouvez pas utiliser Industrium pour le moment. Contactez l’assistance pour en savoir plus."
+    },
+    "organizationSuspended": {
+      "title": "Le compte de votre agence est suspendu",
+      "text": "Vos données sont conservées mais inaccessibles pour le moment. Contactez l’assistance."
+    },
+    "tenant": {
+      "title": "L’espace locataire arrive bientôt",
+      "text": "Vous pourrez bientôt consulter ici votre bail et vos reçus."
+    },
+    "admin": {
+      "title": "Pas encore de pages d’administration",
+      "text": "Elles seront ajoutées dans une prochaine étape."
+    }
+  },
+  "error": {
+    "title": "Une erreur est survenue",
+    "text": "Vos données ne sont pas touchées. Réessayez dans un instant.",
+    "retry": "Réessayer"
+  },
+  "propertyType": {
+    "APARTMENT": "Appartement",
+    "CHALET": "Chalet",
+    "OFFICE": "Bureau",
+    "RETAIL": "Local commercial"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "loading": "Chargement",
+    "loadError": "Cette partie n’a pas pu être chargée. Actualisez la page dans un instant.",
+    "empty": "Aucun bien pour l’instant. Les chiffres apparaîtront ici dès l’ajout de biens et de baux.",
+    "period": {
+      "label": "Période",
+      "this-month": "Ce mois",
+      "last-month": "Mois dernier",
+      "last-3-months": "3 derniers mois",
+      "this-year": "Cette année"
+    },
+    "rate": "Taux de change : <n>{rate}</n> LBP pour 1 USD, depuis le <n>{date}</n>",
+    "noRate": "Aucun taux de change défini : les montants dus en LBP ne sont pas convertis en USD.",
+    "asOfToday": "À ce jour",
+    "collected": "Loyers encaissés",
+    "expected": "Attendu",
+    "collectedUsd": "Total en USD, au taux de chaque paiement",
+    "outstanding": "Loyers impayés",
+    "overdue": "Dont en retard",
+    "totalUsd": "Total en USD, au taux de {rate}",
+    "totalUsdNoRate": "Total en USD",
+    "occupancy": "Taux d’occupation",
+    "rented": "Loués",
+    "vacant": "Vacants",
+    "underRenovation": "En rénovation",
+    "toDo": "À suivre",
+    "ticketsOpen": "Nouvelles demandes d’entretien",
+    "ticketsInProgress": "Demandes en cours",
+    "leasesPastEnd": "Baux arrivés à échéance",
+    "leasesEnding": "Baux se terminant sous 90 jours",
+    "chart": {
+      "title": "Loyers des 12 derniers mois",
+      "currency": "Devise",
+      "empty": "Aucun loyer en {currency} sur cette période.",
+      "collected": "Encaissé",
+      "notCollected": "Attendu, non encaissé",
+      "expected": "Attendu",
+      "month": "Mois",
+      "table": "Voir les chiffres en tableau"
+    },
+    "alerts": {
+      "overdue": "Loyers en retard ({count})",
+      "noOverdue": "Aucun loyer en retard.",
+      "daysLate": "{count, plural, one {# jour de retard} other {# jours de retard}}",
+      "ending": "Baux à échéance proche ou dépassée ({count})",
+      "noEnding": "Aucun bail ne se termine sous 90 jours.",
+      "pastEnd": "Échéance dépassée",
+      "protected": "Locataire protégé jusqu’au <n>{date}</n>",
+      "firstOnly": "Les {shown} premiers sur {total}."
+    }
   }
 }

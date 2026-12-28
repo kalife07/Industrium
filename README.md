@@ -17,17 +17,25 @@ You need Node 24, Docker, and:
 pnpm install
 uv sync --directory apps/api
 cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
 pnpm db:up        # the first run downloads the Supabase images
+pnpm db:migrate
+pnpm db:seed      # demo data; it prints the demo login
 pnpm dev
 ```
 
-The web app runs on http://localhost:3000, and the API documentation on http://localhost:4000/api/docs.
+The web app runs on http://localhost:3000, and the API documentation on http://localhost:4000/api/docs. Emails sent locally, such as sign-up confirmations, arrive at http://localhost:54324.
+
+Running `pnpm db:seed` again replaces everything in the demo organization. Other accounts are left alone.
 
 ## Before opening a pull request
 
 ```bash
 pnpm check
 pnpm test         # needs pnpm db:up
+pnpm db:check     # if you changed the database
+pnpm --filter web exec playwright install --only-shell chromium   # once
+pnpm test:e2e     # needs the demo data
 ```
 
 CI runs the same commands. If you change the API, run `pnpm api:types` and commit the result.

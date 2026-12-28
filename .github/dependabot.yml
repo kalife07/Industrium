@@ -12,9 +12,12 @@ updates:
       # typescript-eslint needs TypeScript below 6.1.
       - dependency-name: typescript
         versions: [">=6.1.0"]
+      # Plugins that eslint-config-next needs don't support ESLint 10 yet.
+      - dependency-name: eslint
+        versions: [">=10.0.0"]
       # Follows the Node version in .nvmrc.
       - dependency-name: "@types/node"
-        update-types: [version-update:semver-major]
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: uv
     directory: /apps/api

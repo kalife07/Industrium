@@ -36,10 +36,554 @@
           }
         }
       }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Get Me",
+        "operationId": "get_me",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Update Me",
+        "operationId": "update_me",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations": {
+      "post": {
+        "tags": [
+          "organization"
+        ],
+        "summary": "Create Organization",
+        "description": "Sign-up: creates the organization and makes the signed-in user its landlord.",
+        "operationId": "create_organization",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/current": {
+      "get": {
+        "tags": [
+          "organization"
+        ],
+        "summary": "Get Organization",
+        "operationId": "get_organization",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "organization"
+        ],
+        "summary": "Update Organization",
+        "operationId": "update_organization",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Get Dashboard Summary",
+        "description": "The current month, unless `from` and `to` say otherwise.",
+        "operationId": "get_dashboard_summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/income-by-month": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Get Income By Month",
+        "description": "The last 12 months, unless `from` and `to` say otherwise.",
+        "operationId": "get_income_by_month",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Currency"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "2026-01"
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "2026-01"
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeByMonth"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/alerts": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Get Dashboard Alerts",
+        "description": "Overdue rent, and leases ending within 90 days or already past their end.",
+        "operationId": "get_dashboard_alerts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "SUSPENDED"
+        ],
+        "title": "AccountStatus"
+      },
+      "Alerts": {
+        "properties": {
+          "overdue": {
+            "$ref": "#/components/schemas/OverdueList"
+          },
+          "endingLeases": {
+            "$ref": "#/components/schemas/EndingLeaseList"
+          }
+        },
+        "type": "object",
+        "required": [
+          "overdue",
+          "endingLeases"
+        ],
+        "title": "Alerts"
+      },
+      "CombinedUsd": {
+        "properties": {
+          "collected": {
+            "type": "string",
+            "title": "Collected",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "outstanding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outstanding"
+          },
+          "overdue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collected",
+          "outstanding",
+          "overdue"
+        ],
+        "title": "CombinedUsd"
+      },
+      "Currency": {
+        "type": "string",
+        "enum": [
+          "USD",
+          "LBP"
+        ],
+        "title": "Currency"
+      },
+      "CurrentRate": {
+        "properties": {
+          "rate": {
+            "type": "string",
+            "title": "Rate",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "effectiveDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Effectivedate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate",
+          "effectiveDate"
+        ],
+        "title": "CurrentRate"
+      },
+      "EndingLease": {
+        "properties": {
+          "lease": {
+            "$ref": "#/components/schemas/LeaseRef"
+          },
+          "tenant": {
+            "$ref": "#/components/schemas/TenantRef"
+          },
+          "property": {
+            "$ref": "#/components/schemas/PropertyRef"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Enddate"
+          },
+          "protectedEndDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protectedenddate"
+          },
+          "isPastEnd": {
+            "type": "boolean",
+            "title": "Ispastend"
+          },
+          "isProtected": {
+            "type": "boolean",
+            "title": "Isprotected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lease",
+          "tenant",
+          "property",
+          "endDate",
+          "protectedEndDate",
+          "isPastEnd",
+          "isProtected"
+        ],
+        "title": "EndingLease"
+      },
+      "EndingLeaseList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EndingLease"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "EndingLeaseList"
+      },
       "ErrorResponse": {
         "properties": {
           "code": {
@@ -64,6 +608,19 @@
         ],
         "title": "ErrorResponse"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -75,6 +632,760 @@
         },
         "type": "object",
         "title": "Health"
+      },
+      "IncomeByMonth": {
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthIncome"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "months"
+        ],
+        "title": "IncomeByMonth"
+      },
+      "LeaseCounts": {
+        "properties": {
+          "endingWithin90Days": {
+            "type": "integer",
+            "title": "Endingwithin90Days"
+          },
+          "pastEnd": {
+            "type": "integer",
+            "title": "Pastend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endingWithin90Days",
+          "pastEnd"
+        ],
+        "title": "LeaseCounts"
+      },
+      "LeaseRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "LeaseRef"
+      },
+      "Locale": {
+        "type": "string",
+        "enum": [
+          "ar",
+          "fr",
+          "en"
+        ],
+        "title": "Locale"
+      },
+      "Me": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "fullName": {
+            "type": "string",
+            "title": "Fullname"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MyOrganization"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "fullName",
+          "email",
+          "phone",
+          "locale",
+          "organization"
+        ],
+        "title": "Me"
+      },
+      "MeUpdate": {
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Fullname"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{6,14}$",
+                "examples": [
+                  "+96170123456"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MeUpdate"
+      },
+      "MonthIncome": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "collected": {
+            "type": "string",
+            "title": "Collected",
+            "examples": [
+              "500.00"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "expected",
+          "collected"
+        ],
+        "title": "MonthIncome"
+      },
+      "MyOrganization": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "title": "MyOrganization"
+      },
+      "Occupancy": {
+        "properties": {
+          "rented": {
+            "type": "integer",
+            "title": "Rented"
+          },
+          "vacant": {
+            "type": "integer",
+            "title": "Vacant"
+          },
+          "underRenovation": {
+            "type": "integer",
+            "title": "Underrenovation"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rented",
+          "vacant",
+          "underRenovation",
+          "rate"
+        ],
+        "title": "Occupancy"
+      },
+      "OrganizationCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Fullname"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{6,14}$",
+                "examples": [
+                  "+96170123456"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "fullName",
+          "locale"
+        ],
+        "title": "OrganizationCreate"
+      },
+      "OrganizationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "nameAr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Namear"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "aiReadingEnabled": {
+            "type": "boolean",
+            "title": "Aireadingenabled"
+          },
+          "aiMonthlyReadingLimit": {
+            "type": "integer",
+            "title": "Aimonthlyreadinglimit"
+          },
+          "aiReadingsThisMonth": {
+            "type": "integer",
+            "title": "Aireadingsthismonth"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "nameAr",
+          "phone",
+          "address",
+          "defaultLocale",
+          "status",
+          "aiReadingEnabled",
+          "aiMonthlyReadingLimit",
+          "aiReadingsThisMonth",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "OrganizationOut"
+      },
+      "OrganizationUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "nameAr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Namear"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{6,14}$",
+                "examples": [
+                  "+96170123456"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "aiReadingEnabled": {
+            "type": "boolean",
+            "title": "Aireadingenabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OrganizationUpdate"
+      },
+      "OverdueList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OverdueRent"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "OverdueList"
+      },
+      "OverdueRent": {
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/TenantRef"
+          },
+          "lease": {
+            "$ref": "#/components/schemas/LeaseRef"
+          },
+          "property": {
+            "$ref": "#/components/schemas/PropertyRef"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "overdueAmount": {
+            "type": "string",
+            "title": "Overdueamount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "oldestDueDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Oldestduedate"
+          },
+          "daysOverdue": {
+            "type": "integer",
+            "title": "Daysoverdue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant",
+          "lease",
+          "property",
+          "currency",
+          "overdueAmount",
+          "oldestDueDate",
+          "daysOverdue"
+        ],
+        "title": "OverdueRent"
+      },
+      "PropertyRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PropertyType"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "building": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Building"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "reference",
+          "city",
+          "building",
+          "floor"
+        ],
+        "title": "PropertyRef"
+      },
+      "PropertyType": {
+        "type": "string",
+        "enum": [
+          "APARTMENT",
+          "CHALET",
+          "OFFICE",
+          "RETAIL"
+        ],
+        "title": "PropertyType"
+      },
+      "RentTotals": {
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "collected": {
+            "type": "string",
+            "title": "Collected",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "outstanding": {
+            "type": "string",
+            "title": "Outstanding",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "overdue": {
+            "type": "string",
+            "title": "Overdue",
+            "examples": [
+              "500.00"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "expected",
+          "collected",
+          "outstanding",
+          "overdue"
+        ],
+        "title": "RentTotals"
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "ADMIN",
+          "LANDLORD",
+          "TENANT"
+        ],
+        "title": "Role"
+      },
+      "Summary": {
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Fromdate"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Todate"
+          },
+          "exchangeRate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentRate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occupancy": {
+            "$ref": "#/components/schemas/Occupancy"
+          },
+          "rent": {
+            "items": {
+              "$ref": "#/components/schemas/RentTotals"
+            },
+            "type": "array",
+            "title": "Rent"
+          },
+          "combinedUsd": {
+            "$ref": "#/components/schemas/CombinedUsd"
+          },
+          "leases": {
+            "$ref": "#/components/schemas/LeaseCounts"
+          },
+          "tickets": {
+            "$ref": "#/components/schemas/TicketCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fromDate",
+          "toDate",
+          "exchangeRate",
+          "occupancy",
+          "rent",
+          "combinedUsd",
+          "leases",
+          "tickets"
+        ],
+        "title": "Summary"
+      },
+      "TenantRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fullName": {
+            "type": "string",
+            "title": "Fullname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fullName"
+        ],
+        "title": "TenantRef"
+      },
+      "TicketCounts": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "inProgress": {
+            "type": "integer",
+            "title": "Inprogress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "inProgress"
+        ],
+        "title": "TicketCounts"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

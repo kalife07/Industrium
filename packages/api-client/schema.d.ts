@@ -24,10 +24,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Me */
+        patch: operations["update_me"];
+        trace?: never;
+    };
+    "/api/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Organization
+         * @description Sign-up: creates the organization and makes the signed-in user its landlord.
+         */
+        post: operations["create_organization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Organization */
+        get: operations["get_organization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Organization */
+        patch: operations["update_organization"];
+        trace?: never;
+    };
+    "/api/v1/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dashboard Summary
+         * @description The current month, unless `from` and `to` say otherwise.
+         */
+        get: operations["get_dashboard_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/income-by-month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Income By Month
+         * @description The last 12 months, unless `from` and `to` say otherwise.
+         */
+        get: operations["get_income_by_month"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dashboard Alerts
+         * @description Overdue rent, and leases ending within 90 days or already past their end.
+         */
+        get: operations["get_dashboard_alerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountStatus
+         * @enum {string}
+         */
+        AccountStatus: "ACTIVE" | "SUSPENDED";
+        /** Alerts */
+        Alerts: {
+            overdue: components["schemas"]["OverdueList"];
+            endingLeases: components["schemas"]["EndingLeaseList"];
+        };
+        /** CombinedUsd */
+        CombinedUsd: {
+            /**
+             * Collected
+             * @example 500.00
+             */
+            collected: string;
+            /** Outstanding */
+            outstanding: string | null;
+            /** Overdue */
+            overdue: string | null;
+        };
+        /**
+         * Currency
+         * @enum {string}
+         */
+        Currency: "USD" | "LBP";
+        /** CurrentRate */
+        CurrentRate: {
+            /**
+             * Rate
+             * @example 500.00
+             */
+            rate: string;
+            /**
+             * Effectivedate
+             * Format: date
+             */
+            effectiveDate: string;
+        };
+        /** EndingLease */
+        EndingLease: {
+            lease: components["schemas"]["LeaseRef"];
+            tenant: components["schemas"]["TenantRef"];
+            property: components["schemas"]["PropertyRef"];
+            /**
+             * Enddate
+             * Format: date
+             */
+            endDate: string;
+            /** Protectedenddate */
+            protectedEndDate: string | null;
+            /** Ispastend */
+            isPastEnd: boolean;
+            /** Isprotected */
+            isProtected: boolean;
+        };
+        /** EndingLeaseList */
+        EndingLeaseList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["EndingLease"][];
+        };
         /** ErrorResponse */
         ErrorResponse: {
             /** Code */
@@ -42,6 +222,11 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
             /**
@@ -50,6 +235,279 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** IncomeByMonth */
+        IncomeByMonth: {
+            currency: components["schemas"]["Currency"];
+            /** Months */
+            months: components["schemas"]["MonthIncome"][];
+        };
+        /** LeaseCounts */
+        LeaseCounts: {
+            /** Endingwithin90Days */
+            endingWithin90Days: number;
+            /** Pastend */
+            pastEnd: number;
+        };
+        /** LeaseRef */
+        LeaseRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * Locale
+         * @enum {string}
+         */
+        Locale: "ar" | "fr" | "en";
+        /** Me */
+        Me: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            role: components["schemas"]["Role"];
+            /** Fullname */
+            fullName: string;
+            /** Email */
+            email: string;
+            /** Phone */
+            phone: string | null;
+            locale: components["schemas"]["Locale"];
+            organization: components["schemas"]["MyOrganization"] | null;
+        };
+        /** MeUpdate */
+        MeUpdate: {
+            /** Fullname */
+            fullName?: string;
+            /** Phone */
+            phone?: string | null;
+            locale?: components["schemas"]["Locale"];
+        };
+        /** MonthIncome */
+        MonthIncome: {
+            /** Month */
+            month: string;
+            /**
+             * Expected
+             * @example 500.00
+             */
+            expected: string;
+            /**
+             * Collected
+             * @example 500.00
+             */
+            collected: string;
+        };
+        /** MyOrganization */
+        MyOrganization: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            status: components["schemas"]["AccountStatus"];
+        };
+        /** Occupancy */
+        Occupancy: {
+            /** Rented */
+            rented: number;
+            /** Vacant */
+            vacant: number;
+            /** Underrenovation */
+            underRenovation: number;
+            /** Rate */
+            rate: string | null;
+        };
+        /** OrganizationCreate */
+        OrganizationCreate: {
+            /** Name */
+            name: string;
+            /** Fullname */
+            fullName: string;
+            /** Phone */
+            phone?: string | null;
+            locale: components["schemas"]["Locale"];
+        };
+        /** OrganizationOut */
+        OrganizationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Namear */
+            nameAr: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Address */
+            address: string | null;
+            defaultLocale: components["schemas"]["Locale"];
+            status: components["schemas"]["AccountStatus"];
+            /** Aireadingenabled */
+            aiReadingEnabled: boolean;
+            /** Aimonthlyreadinglimit */
+            aiMonthlyReadingLimit: number;
+            /** Aireadingsthismonth */
+            aiReadingsThisMonth: number;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** OrganizationUpdate */
+        OrganizationUpdate: {
+            /** Name */
+            name?: string;
+            /** Namear */
+            nameAr?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Address */
+            address?: string | null;
+            defaultLocale?: components["schemas"]["Locale"];
+            /** Aireadingenabled */
+            aiReadingEnabled?: boolean;
+        };
+        /** OverdueList */
+        OverdueList: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["OverdueRent"][];
+        };
+        /** OverdueRent */
+        OverdueRent: {
+            tenant: components["schemas"]["TenantRef"];
+            lease: components["schemas"]["LeaseRef"];
+            property: components["schemas"]["PropertyRef"];
+            currency: components["schemas"]["Currency"];
+            /**
+             * Overdueamount
+             * @example 500.00
+             */
+            overdueAmount: string;
+            /**
+             * Oldestduedate
+             * Format: date
+             */
+            oldestDueDate: string;
+            /** Daysoverdue */
+            daysOverdue: number;
+        };
+        /** PropertyRef */
+        PropertyRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["PropertyType"];
+            /** Reference */
+            reference: string | null;
+            /** City */
+            city: string;
+            /** Building */
+            building: string | null;
+            /** Floor */
+            floor: string | null;
+        };
+        /**
+         * PropertyType
+         * @enum {string}
+         */
+        PropertyType: "APARTMENT" | "CHALET" | "OFFICE" | "RETAIL";
+        /** RentTotals */
+        RentTotals: {
+            currency: components["schemas"]["Currency"];
+            /**
+             * Expected
+             * @example 500.00
+             */
+            expected: string;
+            /**
+             * Collected
+             * @example 500.00
+             */
+            collected: string;
+            /**
+             * Outstanding
+             * @example 500.00
+             */
+            outstanding: string;
+            /**
+             * Overdue
+             * @example 500.00
+             */
+            overdue: string;
+        };
+        /**
+         * Role
+         * @enum {string}
+         */
+        Role: "ADMIN" | "LANDLORD" | "TENANT";
+        /** Summary */
+        Summary: {
+            /**
+             * Fromdate
+             * Format: date
+             */
+            fromDate: string;
+            /**
+             * Todate
+             * Format: date
+             */
+            toDate: string;
+            exchangeRate: components["schemas"]["CurrentRate"] | null;
+            occupancy: components["schemas"]["Occupancy"];
+            /** Rent */
+            rent: components["schemas"]["RentTotals"][];
+            combinedUsd: components["schemas"]["CombinedUsd"];
+            leases: components["schemas"]["LeaseCounts"];
+            tickets: components["schemas"]["TicketCounts"];
+        };
+        /** TenantRef */
+        TenantRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Fullname */
+            fullName: string;
+        };
+        /** TicketCounts */
+        TicketCounts: {
+            /** Open */
+            open: number;
+            /** Inprogress */
+            inProgress: number;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -85,6 +543,230 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    update_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_organization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_organization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationOut"];
+                };
+            };
+        };
+    };
+    update_organization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_summary: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_income_by_month: {
+        parameters: {
+            query: {
+                currency: components["schemas"]["Currency"];
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeByMonth"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_alerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerts"];
                 };
             };
         };

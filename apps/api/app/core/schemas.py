@@ -1,0 +1,33 @@
+from decimal import Decimal
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, WithJsonSchema
+from pydantic.alias_generators import to_camel
+
+# Amounts and rates travel as strings, so no client ever turns them into a float.
+Money = Annotated[Decimal, WithJsonSchema({"type": "string", "examples": ["500.00"]})]
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+Phone = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, pattern=r"^\+[1-9][0-9]{6,14}$"),
+    Field(examples=["+96170123456"]),
+]
+
+
+class Output(BaseModel):
+    """camelCase in JSON, snake_case in Python."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
+
+
+class Input(BaseModel):
+    """Unknown fields are refused, so nobody can slip in an organizationId."""
+
+    model_config = ConfigDict(alias_generator=to_camel, extra="forbid")
+
+
+def not_sent() -> Any:
+    """Default of a PATCH field that may be left out but not cleared. Read with exclude_unset."""
+    return None

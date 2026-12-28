@@ -393,6 +393,7 @@ All for landlords.
 |---|---|
 | `exchangeRate` | Today's `rate` and its `effectiveDate`, or `null` |
 | `occupancy` | `rented`, `vacant`, `underRenovation`, and `rate` (`"0.87"`, or `null` when there is nothing to rent) |
+| `fromDate`, `toDate` | The period used |
 | `rent` | For each currency: `expected`, `collected`, `outstanding`, `overdue` |
 | `combinedUsd` | `collected`, `outstanding`, `overdue`. The last two are `null` if they need a rate and none is set |
 | `leases` | `endingWithin90Days`, `pastEnd` |
@@ -401,12 +402,14 @@ All for landlords.
 - `expected` and `collected` cover the charges due in the period. `outstanding` and `overdue` are always as of today.
 - In `combinedUsd`, money received in USD counts as it is. Money received in LBP is converted at the rate saved on its payment. LBP still owed is converted at today's rate.
 
-**`GET /dashboard/income-by-month`** takes `from` and `to` (months, `2026-01`, at most 24) and `currency`. It returns `month`, `expected` and `collected` for each month.
+**`GET /dashboard/income-by-month`** takes `from` and `to` (months, `2026-01`, at most 24) and `currency`. `currency` is required; without `from` and `to` it covers the last 12 months. It returns `month`, `expected` and `collected` for each month.
 
 **`GET /dashboard/alerts`** returns two lists of at most 50, each with its `total`:
 
 - `overdue`: `tenant`, `lease`, `property`, `currency`, `overdueAmount`, `oldestDueDate`, `daysOverdue`. The oldest comes first.
 - `endingLeases`: `lease`, `tenant`, `property`, `endDate`, `protectedEndDate`, `isPastEnd`, `isProtected`. The soonest comes first.
+
+Both `leases` and `endingLeases` count only active leases, and leave out one whose renewal has been activated: the landlord has already decided. `isProtected` is true when the protected end is later than the agreed end and hasn't passed. `tenant` contains `id` and `fullName`, `lease` contains `id`, and `property` contains `id`, `type`, `reference`, `city`, `building` and `floor`.
 
 ## 13. Tenant portal, admin and health
 
@@ -462,7 +465,7 @@ Tenants never receive private notes, the owner's details, title-deed details, ex
 | 429 | `AI_LIMIT_REACHED` |
 | 405 | `METHOD_NOT_ALLOWED` |
 | 500 | `INTERNAL_ERROR`, without details |
-| 503 | `DATABASE_UNAVAILABLE`, only on `GET /health` |
+| 503 | `DATABASE_UNAVAILABLE`, only on `GET /health`. `AUTH_UNAVAILABLE`, when Supabase's public keys can't be read |
 
 **What was checked:** correcting a wrong lease, partial charges, redoing a renewal, spending credit on another lease and unlinking a login were run on Supabase's Postgres 17 image with the approved schema (20 checks, all passed). The API itself doesn't exist yet; its rules are tested as each part is built.
 

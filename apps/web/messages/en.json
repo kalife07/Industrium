@@ -8,5 +8,154 @@
     "ar": "العربية",
     "fr": "Français",
     "en": "English"
+  },
+  "navigation": {
+    "signOut": "Sign out"
+  },
+  "form": {
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordHint": "At least {length} characters",
+    "phoneHint": "Optional. Example: 70 123 456",
+    "required": "This field is required",
+    "invalid": "This value isn't valid",
+    "emailInvalid": "Enter a valid email address",
+    "passwordShort": "The password must have at least {length} characters",
+    "phoneInvalid": "Enter a valid phone number, with the country code if it isn't Lebanese",
+    "wrongCredentials": "Wrong email or password",
+    "weakPassword": "This password is too easy to guess. Choose another one",
+    "tooManyAttempts": "Too many attempts. Try again in a few minutes",
+    "tryLater": "That didn't work. Try again in a moment",
+    "linkInvalid": "This link isn't valid or has expired. Ask for a new one",
+    "linkUsed": "The link works only once, so ask for a new one",
+    "emailSent": "If we know this address, a message will arrive in a few minutes"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "forgot": "Forgot your password?",
+    "noAccount": "No account yet?",
+    "signUp": "Create one"
+  },
+  "signUp": {
+    "title": "Create an account",
+    "intro": "For owners and property managers. We'll send you a message to confirm your email.",
+    "submit": "Create account",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in"
+  },
+  "checkEmail": {
+    "title": "Check your email",
+    "intro": "We sent you a link to confirm your address. Open it to continue.",
+    "haveAccount": "If this address already has an account, no message is sent.",
+    "signIn": "Sign in",
+    "notReceived": "Nothing received?",
+    "resend": "Send the link again"
+  },
+  "confirm": {
+    "title": "Confirm your email",
+    "intro": "Press the button to finish creating your account.",
+    "submit": "Confirm"
+  },
+  "forgotPassword": {
+    "title": "Forgot your password",
+    "intro": "Enter your email and we'll send you a link to choose a new password.",
+    "submit": "Send the link"
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "submit": "Save password",
+    "newLink": "Ask for a new link"
+  },
+  "onboarding": {
+    "title": "Let's set up your account",
+    "intro": "This will appear on receipts and contracts. You can change it later.",
+    "name": "Name of the agency or owner",
+    "nameHint": "If you manage your own properties, use your name",
+    "fullName": "Your full name",
+    "phone": "Phone number",
+    "submit": "Continue"
+  },
+  "accountStatus": {
+    "suspended": {
+      "title": "This account is suspended",
+      "text": "You can't use Industrium for now. Contact support to find out why."
+    },
+    "organizationSuspended": {
+      "title": "Your agency's account is suspended",
+      "text": "Your data is kept, but can't be opened for now. Contact support."
+    },
+    "tenant": {
+      "title": "The tenant portal is coming soon",
+      "text": "You'll soon see your lease and receipts here."
+    },
+    "admin": {
+      "title": "No administration pages yet",
+      "text": "They will be added in a later step."
+    }
+  },
+  "error": {
+    "title": "Something went wrong",
+    "text": "Your data isn't affected. Try again in a moment.",
+    "retry": "Try again"
+  },
+  "propertyType": {
+    "APARTMENT": "Apartment",
+    "CHALET": "Chalet",
+    "OFFICE": "Office",
+    "RETAIL": "Shop"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "loading": "Loading",
+    "loadError": "This part couldn't be loaded. Refresh the page in a moment.",
+    "empty": "No properties yet. Figures appear here once you add properties and leases.",
+    "period": {
+      "label": "Period",
+      "this-month": "This month",
+      "last-month": "Last month",
+      "last-3-months": "Last 3 months",
+      "this-year": "This year"
+    },
+    "rate": "Exchange rate: <n>{rate}</n> LBP per USD, since <n>{date}</n>",
+    "noRate": "No exchange rate set yet, so LBP still owed isn't converted to USD.",
+    "asOfToday": "As of today",
+    "collected": "Rent collected",
+    "expected": "Expected",
+    "collectedUsd": "Total in USD, at each payment's rate",
+    "outstanding": "Rent owed",
+    "overdue": "Of which overdue",
+    "totalUsd": "Total in USD, at {rate}",
+    "totalUsdNoRate": "Total in USD",
+    "occupancy": "Occupancy",
+    "rented": "Rented",
+    "vacant": "Vacant",
+    "underRenovation": "Under renovation",
+    "toDo": "Needs attention",
+    "ticketsOpen": "New maintenance tickets",
+    "ticketsInProgress": "Tickets in progress",
+    "leasesPastEnd": "Leases past their end",
+    "leasesEnding": "Leases ending within 90 days",
+    "chart": {
+      "title": "Rent over the last 12 months",
+      "currency": "Currency",
+      "empty": "No rent in {currency} in this period.",
+      "collected": "Collected",
+      "notCollected": "Expected, not collected",
+      "expected": "Expected",
+      "month": "Month",
+      "table": "Show the figures as a table"
+    },
+    "alerts": {
+      "overdue": "Overdue rent ({count})",
+      "noOverdue": "No overdue rent.",
+      "daysLate": "{count, plural, one {# day late} other {# days late}}",
+      "ending": "Leases ending soon or past their end ({count})",
+      "noEnding": "No lease ends within 90 days.",
+      "pastEnd": "Past its end",
+      "protected": "Tenant protected until <n>{date}</n>",
+      "firstOnly": "Showing the first {shown} of {total}."
+    }
   }
 }

@@ -209,7 +209,7 @@
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 6,
+    "minimum_password_length": 8,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "",
@@ -282,13 +282,17 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // The language comes from the sign-up form (user metadata).
+      "template": {
+        "confirmation": {
+          "subject": "{{ if eq .Data.locale \"fr\" }}Confirmez votre adresse e-mail pour Industrium{{ else if eq .Data.locale \"en\" }}Confirm your email for Industrium{{ else }}تأكيد بريدك الإلكتروني في Industrium{{ end }}",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "{{ if eq .Data.locale \"fr\" }}Choisissez un nouveau mot de passe pour Industrium{{ else if eq .Data.locale \"en\" }}Choose a new password for Industrium{{ else }}اختيار كلمة مرور جديدة في Industrium{{ end }}",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

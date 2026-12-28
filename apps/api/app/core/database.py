@@ -1,8 +1,14 @@
+from collections.abc import AsyncIterator
 from functools import lru_cache
+from typing import Annotated
+from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from fastapi import Depends
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from app.core.config import get_settings
+from app.models.enums import Role
 
 
 @lru_cache
@@ -11,4 +17,40 @@ def get_engine() -> AsyncEngine:
         str(get_settings().database_url),
         pool_pre_ping=True,
         connect_args={"timeout": 5},
+    )
+
+
+Engine = Annotated[AsyncEngine, Depends(get_engine)]
+
+
+async def get_session(engine: Engine) -> AsyncIterator[AsyncSession]:
+    """One transaction per request: saved if the endpoint succeeds, undone if it raises."""
+    async with AsyncSession(engine, expire_on_commit=False) as session, session.begin():
+        yield session
+
+
+# "function" scope commits before the response is sent, so a failed commit is never reported
+# to the client as a success.
+Session = Annotated[AsyncSession, Depends(get_session, scope="function")]
+
+
+async def set_context(
+    session: AsyncSession,
+    *,
+    user_id: UUID,
+    organization_id: UUID | None = None,
+    role: Role | None = None,
+) -> None:
+    """Tells row-level security who is asking, for this transaction only."""
+    await session.execute(
+        text(
+            "SELECT set_config('app.user_id', :user_id, true),"
+            " set_config('app.organization_id', :organization_id, true),"
+            " set_config('app.role', :role, true)"
+        ),
+        {
+            "user_id": str(user_id),
+            "organization_id": str(organization_id or ""),
+            "role": role or "",
+        },
     )

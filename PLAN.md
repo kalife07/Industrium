@@ -169,6 +169,7 @@ Industrium/
         pdf/templates/         # receipts/ and leases/v1/, per language
         ai/                    # Claude client, versioned prompts, output schemas
         jobs/                  # daily property status refresh
+        scripts/               # migration checks, API role password
         seed.py
       migrations/              # Alembic, including RLS policies
       tests/
@@ -378,6 +379,8 @@ runs:
 
 **New root commands:** `pnpm test:unit` (no database), `pnpm test:db` (needs `db:up`), `pnpm db:check` (migrations up, down and up again, then `alembic check`) and `pnpm build`. `pnpm test` runs both test groups.
 
+The `database` and `e2e` jobs also copy the two `.env.example` files, which hold only local values.
+
 **Rules**
 
 - **No real secrets in CI.** Tests use the local Supabase and a fake Claude client, so CI never calls the Anthropic API and costs nothing there. The AI quality test in section 7 is run by hand.
@@ -402,8 +405,8 @@ Stop for approval after each one.
 |---|---|---|
 | 1. Database | `docs/database.md`: every column, index, constraint and RLS policy, plus the caza list | Approved on 27 December 2026 |
 | 2. API | `docs/api.md`: inputs, outputs, error codes and roles | Approved on 27 December 2026 |
-| 3a. Scaffold | Monorepo, local Supabase, `.gitignore` | `pnpm dev`, `pnpm check` and `pnpm test` work on a clean clone |
-| 3b. CI pipeline | `ci.yml` with `check`, `test`, `secrets` and `ci-ok`; `security.yml`; Dependabot (section 8) | A pull request is green in under 10 minutes; a type error, a failing test and a fake key each turn it red |
+| 3a. Scaffold | Monorepo, local Supabase, `.gitignore` | Approved on 28 December 2026 |
+| 3b. CI pipeline | `ci.yml` with `check`, `test`, `secrets` and `ci-ok`; `security.yml`; Dependabot (section 8) | Approved on 28 December 2026 |
 | 4. First code | Models, first migration, RLS, seed, login, then the dashboard. Adds the `database` and `e2e` CI jobs | Migration runs up and down; isolation tests pass; dashboard checked in Arabic and English; CI is green |
 | 5a. Properties | Includes document upload for title deeds and photos | CI is green and screens are checked, for this and every step below |
 | 5b. Tenants | Profiles, ID documents with access logging | |
@@ -427,6 +430,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 | Broken Arabic in PDFs | Build a sample bilingual page at the start of 5c, before the full templates |
 | Contract wording | Templates stay marked "draft" until a Lebanese lawyer approves them |
 | ID copies | Private bucket, short-lived links, every access logged |
+| One busy network blocks everyone's sign-in: Supabase limits attempts per IP address, and all of ours come from the web server | Before launch, turn on Supabase's IP forwarding, which needs a secret key on the web server. Also set up a real email sender |
 | AI misreads an amount | A person confirms every value next to the original document; nothing is saved automatically |
 
 ## 11. Open questions

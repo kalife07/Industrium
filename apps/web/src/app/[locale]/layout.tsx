@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { directionOf, routing } from "@/i18n/routing";
@@ -22,12 +22,15 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const messages = await getMessages();
 
   return (
     <html lang={locale} dir={directionOf(locale)}>
       <body className="min-h-dvh bg-white text-slate-900 antialiased">
-        {/* Links need the locale. Client components that need text get only their own messages. */}
-        <NextIntlClientProvider messages={null}>{children}</NextIntlClientProvider>
+        {/* Only the error page reads text in the browser. The rest gets it from the server. */}
+        <NextIntlClientProvider messages={{ error: messages.error }}>
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

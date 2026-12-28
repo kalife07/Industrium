@@ -3,10 +3,12 @@ name = "industrium-api"
 version = "0.0.0"
 requires-python = "==3.14.*"
 dependencies = [
+  "alembic==1.20.1",
   "asyncpg==0.32.0",
   "fastapi==0.169.0",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.4",
+  "pyjwt[crypto]==2.15.1",
   "sqlalchemy[asyncio]==2.1.10",
   "uvicorn==0.58.0",
 ]
@@ -33,6 +35,10 @@ markers = ["db: needs the local Supabase database (pnpm db:up)"]
 files = ["app", "tests"]
 strict = true
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "asyncpg"  # publishes no types
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100

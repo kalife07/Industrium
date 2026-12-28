@@ -12,7 +12,7 @@ Build in the phases below, in order. At the end of each phase, summarize the dec
  
 - [x] **1. Database model**: tables, relations, enums, multi-currency and payment-frequency handling → `docs/database.md`
 - [x] **2. API design**: REST endpoints with roles, inputs and outputs → `docs/api.md`
-- [ ] **3. Folder structure and CI**: confirm or adjust the layout below, scaffold the monorepo, then build the CI pipeline ([PLAN.md](PLAN.md), section 8)
+- [x] **3. Folder structure and CI**: confirm or adjust the layout below, scaffold the monorepo, then build the CI pipeline ([PLAN.md](PLAN.md), section 8)
 - [ ] **4. First code**: SQLAlchemy models with the first Alembic migration, row-level security and seed, then login, then the landlord dashboard. Add the `database` and `e2e` CI jobs
 - [ ] **5. Features**, one at a time: properties → tenants → leases → payments and receipts → expenses → tickets → tenant portal → AI document reading
  
@@ -72,6 +72,7 @@ apps/
       pdf/templates/      # receipts and leases, per language
       ai/                 # Claude client, versioned prompts, output schemas
       jobs/               # daily property status refresh
+      scripts/            # migration checks, API role password
       seed.py
     migrations/           # Alembic, including row-level security policies
     tests/
@@ -83,20 +84,20 @@ docs/
 
 ## Commands
 
-Keep this list accurate. Those marked "phase 4" don't exist yet.
+Keep this list accurate.
 
 ```bash
 pnpm dev            # web on :3000, api on :4000
 pnpm db:up          # local Supabase: Postgres, Auth and Storage (Docker)
 pnpm db:down        # stop it, keeping the data
-pnpm db:migrate     # phase 4: apply Alembic migrations
-pnpm db:check       # phase 4: migrations up, down, up again; models match them
-pnpm db:seed        # phase 4: fictional demo data
+pnpm db:migrate     # apply Alembic migrations, then set the app_api role's password
+pnpm db:check       # migrations up, down, up again; models match them (throwaway database)
+pnpm db:seed        # fictional demo data; running it again replaces the demo organization
 pnpm api:types      # regenerate packages/api-client from OpenAPI
 pnpm test           # test:unit + test:db
 pnpm test:unit      # pytest and Vitest, no database
-pnpm test:db        # pytest against local Supabase; needs db:up
-pnpm test:e2e       # phase 4: Playwright
+pnpm test:db        # pytest in a throwaway database; needs db:up
+pnpm test:e2e       # Playwright; needs db:up, db:migrate and db:seed. Uses `pnpm dev` if it is running
 pnpm build          # production build of the web app
 pnpm check          # lint, format, types, message keys; run before calling any task done
 pnpm audit:api      # known vulnerabilities in the Python packages; `pnpm audit` for JavaScript
@@ -202,6 +203,8 @@ Details are in [PLAN.md](PLAN.md), section 7.
 - Lists are paginated: `{ data, meta: { page, pageSize, total } }`.
 - Errors return a stable `code` that the frontend translates: `{ code, message, details }`.
 - Creating a payment requires an `Idempotency-Key` header, because connections drop and users retry.
+- A request is one transaction, committed before the response is sent. `core/auth.py` sets the row-level security context in it.
+- Models link by ID, without ORM relationships, so flush a parent before adding its children.
 - Controllers stay thin. Business rules live in services, and multi-table writes run in a transaction.
  
 ## Dashboard

@@ -64,7 +64,19 @@ export class ApiError extends Error {
   }
 }
 
-async function send(method: Method, path: string, body?: unknown, seconds = 10): Promise<unknown> {
+type SendOptions = {
+  body?: unknown;
+  /** How long to wait for the answer. */
+  seconds?: number;
+  /** The same for each try of one request, so it is carried out only once. */
+  idempotencyKey?: string;
+};
+
+async function send(
+  method: Method,
+  path: string,
+  { body, seconds = 10, idempotencyKey }: SendOptions = {},
+): Promise<unknown> {
   const { data } = await (await getSupabase()).auth.getSession();
   if (!data.session) throw new ApiError("NOT_AUTHENTICATED");
 
@@ -76,6 +88,7 @@ async function send(method: Method, path: string, body?: unknown, seconds = 10):
       headers: {
         Authorization: `Bearer ${data.session.access_token}`,
         ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
@@ -97,22 +110,28 @@ function fill(path: string, values: Record<string, string> = {}): string {
 
 export async function apiGet<P extends PathsWith<"get">>(
   path: P,
-  { query, values }: { query?: Query<P>; values?: PathValues<P, "get"> } = {},
+  {
+    query,
+    values,
+    seconds,
+  }: { query?: Query<P>; values?: PathValues<P, "get">; seconds?: number } = {},
 ): Promise<Success<P, "get">> {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null) params.set(name, String(value));
   }
   const address = fill(path, values);
-  return (await send("get", params.size ? `${address}?${params}` : address)) as Success<P, "get">;
+  return (await send("get", params.size ? `${address}?${params}` : address, {
+    seconds,
+  })) as Success<P, "get">;
 }
 
 export async function apiPost<P extends PathsWith<"post">>(
   path: P,
   body: RequestBody<P, "post">,
-  { values, seconds }: { values?: PathValues<P, "post">; seconds?: number } = {},
+  { values, ...options }: { values?: PathValues<P, "post"> } & Omit<SendOptions, "body"> = {},
 ): Promise<Success<P, "post">> {
-  return (await send("post", fill(path, values), body, seconds)) as Success<P, "post">;
+  return (await send("post", fill(path, values), { body, ...options })) as Success<P, "post">;
 }
 
 export async function apiPatch<P extends PathsWith<"patch">>(
@@ -120,7 +139,7 @@ export async function apiPatch<P extends PathsWith<"patch">>(
   values: PathValues<P, "patch">,
   body: RequestBody<P, "patch">,
 ): Promise<Success<P, "patch">> {
-  return (await send("patch", fill(path, values), body)) as Success<P, "patch">;
+  return (await send("patch", fill(path, values), { body })) as Success<P, "patch">;
 }
 
 export async function apiDelete<P extends PathsWith<"delete">>(

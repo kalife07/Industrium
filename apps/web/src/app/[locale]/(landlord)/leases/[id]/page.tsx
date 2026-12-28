@@ -11,6 +11,7 @@ import { Rent } from "@/components/leases/list";
 import { RentChanges } from "@/components/leases/rent-changes";
 import { PlannedSchedule, Schedule } from "@/components/leases/schedule";
 import { LeaseStatusBadge } from "@/components/leases/status-badge";
+import { LeasePayments } from "@/components/payments/list";
 import { Parts, PropertyName } from "@/components/properties/place";
 import { Block, Loading } from "@/components/ui/block";
 import { Facts } from "@/components/ui/facts";
@@ -19,6 +20,7 @@ import { Link } from "@/i18n/navigation";
 import { apiGet, orNotFound } from "@/lib/api";
 import { requireAccount } from "@/lib/auth/account";
 import { formatDate } from "@/lib/format";
+import { canBePaid } from "@/lib/leases/options";
 import { readPage } from "@/lib/options";
 import { todayInBeirut } from "@/lib/period";
 
@@ -137,6 +139,11 @@ export default async function LeasePage({
         <RentChanges lease={lease} />
         <Contract lease={lease} />
         {isDraft && <Activate lease={lease} today={today} />}
+        {(canBePaid(lease) || lease.hasPayments) && (
+          <Suspense fallback={<Loading height="h-40" label={t("loading")} />}>
+            <LeasePayments lease={lease} />
+          </Suspense>
+        )}
         {lease.status !== "CANCELLED" && (
           <Suspense fallback={<Loading height="h-40" label={t("loading")} />}>
             <SignedLeases leaseId={id} />

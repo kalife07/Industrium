@@ -280,7 +280,7 @@ Money received. One payment is one receipt.
 | `exchange_rate` | numeric(18,4) |  |  | LBP per 1 USD. Required for every LBP payment |
 | `reference` | text |  |  | Cheque or transfer number |
 | `receipt_number` | integer | yes |  | No gaps |
-| `receipt_snapshot` | jsonb | yes |  | Names, address and wording as printed, so a reprint is identical |
+| `receipt_snapshot` | jsonb | yes |  | `receipt`: everything printed on it, with the template version, so a reprint is identical. `sent`: the request, to recognize the same payment sent again |
 | `idempotency_key` | uuid | yes |  | Stops a retry from recording a payment twice |
 | `voided_at` | timestamptz |  |  |  |
 | `void_reason` | text |  |  |  |
@@ -448,10 +448,10 @@ Both follow the row-level security of whoever is asking.
 
 **Recording a payment** is one transaction:
 
-1. Lock the charges to pay: the lease's unpaid ones, oldest first, or those the landlord chose.
-2. Work out the allocations in the API, with `Decimal`.
-3. Take the next receipt number from `organizations`. This locks that row, so payments in one organization are numbered one after the other.
-4. Save the payment and its receipt snapshot, then the allocations.
+1. Read the next receipt number from `organizations` and lock that row, so payments in one organization are recorded one after the other. If the idempotency key was already used, stop here and return that payment.
+2. Lock the lease, or the leases of the chosen charges, so their rent can't change meanwhile. Using credit and voiding take the same locks in the same order.
+3. Work out the allocations in the API, with `Decimal`: the lease's unpaid charges, oldest first, or those the landlord chose.
+4. Save the next number, the payment and its receipt snapshot, then the allocations.
 
 If any step fails, everything is undone and the number is reused.
 
@@ -590,7 +590,7 @@ The tests ran on a throwaway container with Supabase's Postgres 17.11 image. The
 | Tenant | Sees only own data; can't record payments, close tickets or see ID documents |
 | Simultaneous payments | 30 payments of $100 at once against one $500 charge: 5 accepted, 25 refused, receipt numbers consecutive |
 
-The API rules in sections 6 and 7 (rounding, schedules, status changes) don't exist yet. They are tested when they are built.
+The API's own tests now cover the rules in sections 6 and 7, including 20 payments recorded at once.
 
 ## 10. Cazas
 

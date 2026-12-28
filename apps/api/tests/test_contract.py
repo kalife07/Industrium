@@ -21,7 +21,7 @@ from app.models.enums import (
 )
 from app.modules.leases.schedule import periods
 from app.pdf.markup import Html, html
-from app.pdf.names import CAZAS, ID_TYPES, PROPERTY_TYPES
+from app.pdf.names import CAZAS, ID_TYPES, PAYMENT_METHODS, PROPERTY_TYPES
 from app.pdf.printer import Printer
 from app.pdf.templates.lease_v1 import Contract, Lessor, render
 
@@ -136,11 +136,13 @@ def test_names_match_the_web_app(locale: Locale) -> None:
         "cazas": {caza.value: name for caza, name in CAZAS[locale].items()},
         "types": {kind.value: name for kind, name in PROPERTY_TYPES[locale].items()},
         "ids": {kind.value: name for kind, name in ID_TYPES[locale].items()},
+        "methods": {method.value: name for method, name in PAYMENT_METHODS[locale].items()},
     }
     assert found == {
         "cazas": messages["caza"],
         "types": messages["propertyType"],
         "ids": messages["idDocumentType"],
+        "methods": messages["paymentMethod"],
     }
 
 

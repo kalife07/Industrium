@@ -8,7 +8,6 @@ were added later: they appear only in leases that couldn't be entered before.)
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date
 from decimal import Decimal
 
 from app.models.enums import (
@@ -23,6 +22,7 @@ from app.modules.leases.schedule import Period
 from app.pdf.markup import Html, html
 from app.pdf.names import CAZAS, ID_TYPES, PROPERTY_TYPES
 from app.pdf.printer import font_faces
+from app.pdf.text import facts, figure, isolated, show_day, show_number
 
 VERSION = "v1-draft"
 OTHER_LANGUAGE = {LanguagePair.AR_FR: Locale.FR, LanguagePair.AR_EN: Locale.EN}
@@ -52,9 +52,6 @@ class Contract:
 class Clause:
     title: str
     body: Html
-
-
-Fact = tuple[str, object]
 
 
 def render(contract: Contract, languages: LanguagePair, prevailing: Locale) -> Html:
@@ -104,33 +101,6 @@ h1 { margin: 0; font-size: 19pt } h2 { margin: 0 0 1mm; font-size: 12.5pt } p { 
 """
 
 
-def _facts(facts: list[Fact], colon: str = ": ") -> Html:
-    """Leaves out what isn't filled in."""
-    lines = [
-        html(t"<p>{name}{colon}{value if isinstance(value, Html) else _isolated(value)}</p>")
-        for name, value in facts
-        if value
-    ]
-    return Html("".join(lines))
-
-
-def _isolated(value: object) -> Html:
-    """Keeps its own direction inside a text of the other one."""
-    return html(t"<bdi>{value}</bdi>")
-
-
-def _figure(number: str) -> Html:
-    return html(t"<bdi class='number'>{number}</bdi>")
-
-
-def _day(day: date) -> str:
-    return day.strftime("%d/%m/%Y")
-
-
-def _number(amount: Decimal, currency: Currency) -> str:
-    return f"{amount:,.2f}" if currency is Currency.USD else f"{amount:,.0f}"
-
-
 def _custom_rents(
     contract: Contract, intro: str, line: Callable[[Html, Html, Decimal], Html]
 ) -> Html:
@@ -138,7 +108,7 @@ def _custom_rents(
     if not contract.custom_rents:
         return Html("")
     lines = [
-        line(_isolated(_day(rent.start_date)), _isolated(_day(rent.end_date)), rent.amount)
+        line(isolated(show_day(rent.start_date)), isolated(show_day(rent.end_date)), rent.amount)
         for rent in contract.custom_rents
     ]
     return html(t"<p>{intro}</p>{lines}")
@@ -147,7 +117,7 @@ def _custom_rents(
 def _place(contract: Contract, language: Locale) -> Html:
     unit = contract.property
     parts = (unit.building, unit.neighborhood, unit.city, CAZAS[language][unit.caza])
-    return Html(" - ".join(_isolated(part) for part in parts if part))
+    return Html(" - ".join(isolated(part) for part in parts if part))
 
 
 def _signatures(date_label: str, names: tuple[str, str]) -> Html:
@@ -181,14 +151,14 @@ def _french(contract: Contract, prevailing: Locale) -> list[Clause]:
     money = "dollars américains (USD)" if lease.currency is Currency.USD else "livres libanaises"
 
     def amount(value: Decimal) -> str:
-        number = _number(value, lease.currency).replace(",", "\u202f").replace(".", ",")
-        return f"{number} {money}"
+        shown = show_number(value, lease.currency).replace(",", "\u202f").replace(".", ",")
+        return f"{shown} {money}"
 
     seasonal = html(t"<p>Il s’agit d’une location saisonnière.</p>") if lease.is_seasonal else ""
     last = contract.last_period
     final = (
-        html(t"""<p>Pour la dernière période, plus courte, du <bdi>{_day(last.start)}</bdi> au
-          <bdi>{_day(last.end)}</bdi> : <bdi>{amount(lease.final_period_amount)}</bdi>.</p>""")
+        html(t"""<p>Pour la dernière période, plus courte, du <bdi>{show_day(last.start)}</bdi> au
+          <bdi>{show_day(last.end)}</bdi> : <bdi>{amount(lease.final_period_amount)}</bdi>.</p>""")
         if lease.final_period_amount
         else ""
     )
@@ -201,7 +171,7 @@ def _french(contract: Contract, prevailing: Locale) -> list[Clause]:
     return [
         Clause(
             "Les parties",
-            _facts(
+            facts(
                 [
                     ("Le bailleur", lessor.name),
                     ("Téléphone", lessor.phone),
@@ -215,7 +185,7 @@ def _french(contract: Contract, prevailing: Locale) -> list[Clause]:
         ),
         Clause(
             "Le bien loué",
-            _facts(
+            facts(
                 [
                     ("Type", PROPERTY_TYPES[language][unit.type]),
                     ("Adresse", _place(contract, language)),
@@ -232,8 +202,8 @@ def _french(contract: Contract, prevailing: Locale) -> list[Clause]:
         ),
         Clause(
             "Durée",
-            html(t"""<p>Du <bdi>{_day(lease.start_date)}</bdi> au
-              <bdi>{_day(lease.end_date)}</bdi> inclus.</p>{seasonal}"""),
+            html(t"""<p>Du <bdi>{show_day(lease.start_date)}</bdi> au
+              <bdi>{show_day(lease.end_date)}</bdi> inclus.</p>{seasonal}"""),
         ),
         Clause(
             "Loyer",
@@ -272,13 +242,13 @@ def _english(contract: Contract, prevailing: Locale) -> list[Clause]:
     money = "US dollars (USD)" if lease.currency is Currency.USD else "Lebanese pounds (LBP)"
 
     def amount(value: Decimal) -> str:
-        return f"{_number(value, lease.currency)} {money}"
+        return f"{show_number(value, lease.currency)} {money}"
 
     seasonal = html(t"<p>This is a seasonal lease.</p>") if lease.is_seasonal else ""
     last = contract.last_period
     final = (
-        html(t"""<p>For the last, shorter period, from <bdi>{_day(last.start)}</bdi> to
-          <bdi>{_day(last.end)}</bdi>: <bdi>{amount(lease.final_period_amount)}</bdi>.</p>""")
+        html(t"""<p>For the last, shorter period, from <bdi>{show_day(last.start)}</bdi> to
+          <bdi>{show_day(last.end)}</bdi>: <bdi>{amount(lease.final_period_amount)}</bdi>.</p>""")
         if lease.final_period_amount
         else ""
     )
@@ -293,7 +263,7 @@ def _english(contract: Contract, prevailing: Locale) -> list[Clause]:
     return [
         Clause(
             "The parties",
-            _facts(
+            facts(
                 [
                     ("The lessor", lessor.name),
                     ("Phone", lessor.phone),
@@ -306,7 +276,7 @@ def _english(contract: Contract, prevailing: Locale) -> list[Clause]:
         ),
         Clause(
             "The property",
-            _facts(
+            facts(
                 [
                     ("Type", PROPERTY_TYPES[language][unit.type]),
                     ("Address", _place(contract, language)),
@@ -322,8 +292,8 @@ def _english(contract: Contract, prevailing: Locale) -> list[Clause]:
         ),
         Clause(
             "Term",
-            html(t"""<p>From <bdi>{_day(lease.start_date)}</bdi> to
-              <bdi>{_day(lease.end_date)}</bdi>, both days included.</p>{seasonal}"""),
+            html(t"""<p>From <bdi>{show_day(lease.start_date)}</bdi> to
+              <bdi>{show_day(lease.end_date)}</bdi>, both days included.</p>{seasonal}"""),
         ),
         Clause(
             "Rent",
@@ -362,13 +332,13 @@ def _arabic(contract: Contract, prevailing: Locale, other: Locale) -> list[Claus
     money = "دولار أميركي" if lease.currency is Currency.USD else "ليرة لبنانية"
 
     def amount(value: Decimal) -> Html:
-        return html(t"{_figure(_number(value, lease.currency))} {money}")
+        return html(t"{figure(show_number(value, lease.currency))} {money}")
 
     seasonal = html(t"<p>هذا الإيجار موسمي.</p>") if lease.is_seasonal else ""
     last = contract.last_period
     final = (
-        html(t"""<p>بدل الفترة الأخيرة الأقصر، من <bdi>{_day(last.start)}</bdi> إلى
-          <bdi>{_day(last.end)}</bdi>، هو {amount(lease.final_period_amount)}.</p>""")
+        html(t"""<p>بدل الفترة الأخيرة الأقصر، من <bdi>{show_day(last.start)}</bdi> إلى
+          <bdi>{show_day(last.end)}</bdi>، هو {amount(lease.final_period_amount)}.</p>""")
         if lease.final_period_amount
         else ""
     )
@@ -383,7 +353,7 @@ def _arabic(contract: Contract, prevailing: Locale, other: Locale) -> list[Claus
     return [
         Clause(
             "الفريقان",
-            _facts(
+            facts(
                 [
                     ("المؤجّر", lessor.name_ar or lessor.name),
                     ("الهاتف", lessor.phone),
@@ -396,12 +366,12 @@ def _arabic(contract: Contract, prevailing: Locale, other: Locale) -> list[Claus
         ),
         Clause(
             "المأجور",
-            _facts(
+            facts(
                 [
                     ("النوع", PROPERTY_TYPES[language][unit.type]),
                     ("العنوان", _place(contract, language)),
                     ("الطابق", unit.floor),
-                    ("المساحة", unit.area_m2 and html(t"{_figure(f'{unit.area_m2:f}')} م²")),
+                    ("المساحة", unit.area_m2 and html(t"{figure(f'{unit.area_m2:f}')} م²")),
                     ("مواقف السيارات", unit.parking_spaces),
                     ("مستودع", "نعم" if unit.has_storage else None),
                     ("المنطقة العقارية", unit.cadastral_zone),
@@ -412,8 +382,8 @@ def _arabic(contract: Contract, prevailing: Locale, other: Locale) -> list[Claus
         ),
         Clause(
             "المدة",
-            html(t"""<p>من <bdi>{_day(lease.start_date)}</bdi> إلى
-              <bdi>{_day(lease.end_date)}</bdi> ضمنًا.</p>{seasonal}"""),
+            html(t"""<p>من <bdi>{show_day(lease.start_date)}</bdi> إلى
+              <bdi>{show_day(lease.end_date)}</bdi> ضمنًا.</p>{seasonal}"""),
         ),
         Clause(
             "بدل الإيجار",

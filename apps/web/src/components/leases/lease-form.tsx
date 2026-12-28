@@ -7,6 +7,7 @@ import type { Field } from "@/components/ui/field";
 import { Link } from "@/i18n/navigation";
 import { apiGet, everyPage, type Schemas } from "@/lib/api";
 import { nextDay } from "@/lib/dates";
+import { withoutZeros } from "@/lib/digits";
 import { renewLease, saveLease } from "@/lib/leases/actions";
 import { CURRENCIES, FREQUENCIES, type LeaseFieldName } from "@/lib/leases/options";
 
@@ -190,6 +191,3 @@ function toValues(lease: Lease): Record<LeaseFieldName, string> {
     finalPeriodAmount: withoutZeros(lease.finalPeriodAmount ?? ""),
   };
 }
-
-/** "45000000.00" → "45000000", which is easier to change. */
-const withoutZeros = (amount: string) => amount.replace(/\.00$/, "");

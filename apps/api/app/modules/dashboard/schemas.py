@@ -1,12 +1,12 @@
 from datetime import date
 
-from app.core.schemas import Money, Output
+from app.core.schemas import Money, Output, Rate
 from app.models.enums import Currency
 from app.modules.leases.schemas import LeaseRef, PropertyRef, TenantRef
 
 
 class CurrentRate(Output):
-    rate: Money
+    rate: Rate
     effective_date: date
 
 

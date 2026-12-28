@@ -140,6 +140,7 @@ These matter most. A mistake here is a wrong receipt.
 6. The dashboard shows USD and LBP separately, plus a combined USD total labelled with the rate used.
 7. Display LBP with no decimals and USD with two.
 8. Receipt numbers are sequential per organization with no gaps, assigned inside the payment transaction.
+9. A receipt is printed only from `receipt_snapshot`, never from the current records. Lock the organization first, then the leases.
  
 ## Lebanese lease rules
  
@@ -162,6 +163,7 @@ Confirm with a Lebanese lawyer before launch, and don't guess in code:
 - Does the three-year minimum apply to offices and retail spaces the same way?
 - May a lease fix higher rents for later periods inside the three protected years, if the tenant signs it?
 - When may a tenant leave before three years, and with what notice?
+- Must a rent receipt contain particular details, or carry a fiscal stamp?
 - Stamp duty and municipal registration: rates, deadlines, and who pays?
 - Can a landlord refuse LBP for a USD-denominated rent, and at what rate must it convert?
 - What are the obligations for storing ID and passport copies (Law 81/2018)?

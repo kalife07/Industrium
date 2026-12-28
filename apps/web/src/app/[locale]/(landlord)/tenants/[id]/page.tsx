@@ -105,6 +105,18 @@ export default async function TenantPage({ params }: PageProps<"/[locale]/tenant
         {tenant.hasLeases && (
           <Block title={t("groups.balance")}>
             <Balances balances={tenant.balances} />
+            <p className="flex flex-wrap gap-x-6 gap-y-2">
+              <Link
+                href={{ pathname: "/payments/new", query: { tenantId: id } }}
+                prefetch={false}
+                className={linkStyle}
+              >
+                {t("recordPayment")}
+              </Link>
+              <Link href={{ pathname: "/payments", query: { tenantId: id } }} className={linkStyle}>
+                {t("allPayments")}
+              </Link>
+            </p>
           </Block>
         )}
         <Block title={t("groups.contact")}>

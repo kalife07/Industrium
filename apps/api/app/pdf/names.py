@@ -1,6 +1,6 @@
 """Names printed in documents. A test keeps them the same as in the web app."""
 
-from app.models.enums import Caza, IdDocumentType, Locale, PropertyType
+from app.models.enums import Caza, IdDocumentType, Locale, PaymentMethod, PropertyType
 
 CAZAS: dict[Locale, dict[Caza, str]] = {
     Locale.AR: {
@@ -120,5 +120,25 @@ ID_TYPES: dict[Locale, dict[IdDocumentType, str]] = {
     Locale.EN: {
         IdDocumentType.ID_CARD: "ID card",
         IdDocumentType.PASSPORT: "Passport",
+    },
+}
+PAYMENT_METHODS: dict[Locale, dict[PaymentMethod, str]] = {
+    Locale.AR: {
+        PaymentMethod.CASH: "نقدًا",
+        PaymentMethod.BANK_TRANSFER: "حوالة مصرفية",
+        PaymentMethod.MONEY_TRANSFER: "عبر شركة تحويل أموال",
+        PaymentMethod.CHEQUE: "شيك",
+    },
+    Locale.FR: {
+        PaymentMethod.CASH: "Espèces",
+        PaymentMethod.BANK_TRANSFER: "Virement bancaire",
+        PaymentMethod.MONEY_TRANSFER: "Société de transfert d’argent",
+        PaymentMethod.CHEQUE: "Chèque",
+    },
+    Locale.EN: {
+        PaymentMethod.CASH: "Cash",
+        PaymentMethod.BANK_TRANSFER: "Bank transfer",
+        PaymentMethod.MONEY_TRANSFER: "Money transfer service",
+        PaymentMethod.CHEQUE: "Cheque",
     },
 }

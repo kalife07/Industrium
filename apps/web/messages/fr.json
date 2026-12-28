@@ -15,7 +15,9 @@
     "dashboard": "Tableau de bord",
     "properties": "Biens",
     "tenants": "Locataires",
-    "leases": "Baux"
+    "leases": "Baux",
+    "payments": "Paiements",
+    "settings": "Réglages"
   },
   "form": {
     "email": "Adresse e-mail",
@@ -164,9 +166,12 @@
       "pastEnd": "Échéance dépassée",
       "protected": "Locataire protégé jusqu’au <n>{date}</n>",
       "firstOnly": "Les {shown} premiers sur {total}.",
-      "openLease": "Ouvrir le bail"
+      "openLease": "Ouvrir le bail",
+      "recordPayment": "Enregistrer un paiement"
     },
-    "addProperty": "Ajouter un bien"
+    "addProperty": "Ajouter un bien",
+    "changeRate": "Modifier",
+    "setRate": "Définir le taux de change"
   },
   "caza": {
     "BEIRUT": "Beyrouth",
@@ -378,7 +383,9 @@
     },
     "openLease": "Ouvrir le bail",
     "newLease": "Nouveau bail",
-    "allLeases": "Tous les baux de ce locataire"
+    "allLeases": "Tous les baux de ce locataire",
+    "recordPayment": "Enregistrer un paiement",
+    "allPayments": "Tous les paiements de ce locataire"
   },
   "leaseStatus": {
     "DRAFT": "Brouillon",
@@ -586,6 +593,122 @@
       "rentPaid": "Le loyer de la période du {date} est déjà payé, même en partie, ou a été réglé auparavant. Laissez cette période de côté",
       "rentUnchanged": "C’est déjà le loyer de ces périodes",
       "beforeSignature": "Cette date précède la signature du bail"
+    }
+  },
+  "paymentMethod": {
+    "CASH": "Espèces",
+    "BANK_TRANSFER": "Virement bancaire",
+    "MONEY_TRANSFER": "Société de transfert d’argent",
+    "CHEQUE": "Chèque"
+  },
+  "payments": {
+    "title": "Paiements",
+    "loading": "Chargement",
+    "add": "Enregistrer un paiement",
+    "back": "Tous les paiements",
+    "none": "Aucun paiement pour l’instant.",
+    "noResults": "Aucun paiement ne correspond à ce choix.",
+    "count": "{count, plural, one {# paiement} other {# paiements}}",
+    "show": "Paiements à afficher",
+    "all": "Tous",
+    "clear": "Afficher tous les paiements",
+    "ofLease": "Seuls les paiements d’un bail sont affichés.",
+    "ofTenant": "Seuls les paiements d’un locataire sont affichés.",
+    "allOfLease": "Les {count} paiements de ce bail",
+    "receiptNumber": "Reçu n° {number}",
+    "voided": "Annulé",
+    "inAdvance": "{amount} payés d’avance",
+    "chooseLease": "Choisissez le bail dont le loyer a été payé.",
+    "noLease": "Un loyer peut être payé dès qu’un bail est actif.",
+    "toLeases": "Voir les baux",
+    "continue": "Continuer",
+    "oldestFirst": "D’abord le loyer impayé le plus ancien",
+    "period": "Période de loyer",
+    "paid": "Payé",
+    "stillOwed": "Reste dû",
+    "credit": "Payé d’avance",
+    "details": "Détails",
+    "openReceipt": "Ouvrir le reçu",
+    "whatItPaid": "Ce qu’il a payé",
+    "noRentYet": "Aucun loyer pour l’instant : tout est gardé comme payé d’avance.",
+    "paidNothing": "Ce paiement est annulé : il ne paie plus aucun loyer.",
+    "fields": {
+      "leaseId": "Bail",
+      "amount": "Montant reçu",
+      "currency": "Devise reçue",
+      "exchangeRate": "Taux de change (LBP pour 1 USD)",
+      "method": "Mode de paiement",
+      "receivedOn": "Reçu le",
+      "reference": "Référence",
+      "rentChargeId": "Sert à payer",
+      "receiptLocale": "Langue du reçu",
+      "reason": "Motif",
+      "voidedOn": "Annulé le"
+    },
+    "hints": {
+      "amount": "Loyer impayé le plus ancien : {dates}, reste {left}",
+      "allPaid": "Tous les loyers de ce bail sont payés. Ce paiement sera gardé comme payé d’avance",
+      "currency": "Ce que vous avez réellement reçu. USD désigne des dollars « fresh »",
+      "reference": "Facultatif : numéro du chèque ou du virement",
+      "exchangeRate": "Votre taux actuel. Modifiez-le si vous en avez convenu un autre",
+      "noRate": "Vous n’avez pas encore défini de taux. Saisissez celui dont vous avez convenu",
+      "creditRate": "Seulement si le loyer est dans l’autre devise"
+    },
+    "check": {
+      "open": "Vérifier",
+      "title": "Vérifiez avant d’enregistrer",
+      "nothingOwed": "Aucun loyer n’est dû : tout est gardé comme payé d’avance.",
+      "record": "Enregistrer le paiement",
+      "change": "Modifier"
+    },
+    "useCredit": {
+      "title": "Utiliser ce qui est payé d’avance",
+      "text": "Paie le loyer impayé le plus ancien du bail choisi. Le reçu reste tel quel.",
+      "submit": "Payer avec ce montant"
+    },
+    "void": {
+      "open": "Annuler ce paiement",
+      "text": "Pour un paiement saisi par erreur. Le loyer qu’il payait est de nouveau dû. Le reçu garde son numéro et porte la mention « annulé ».",
+      "submit": "Oui, annuler"
+    },
+    "problems": {
+      "lbpDecimals": "Les montants en livres libanaises n’ont pas de décimales",
+      "inFuture": "Cette date est dans le futur",
+      "rateNeeded": "Indiquez combien de livres libanaises valait un dollar",
+      "rateAlreadySet": "Ce paiement a déjà son propre taux",
+      "alreadyPaid": "Ce loyer est désormais payé ou annulé. Actualisez la page",
+      "nothingOwed": "Aucun loyer n’est dû pour ce bail",
+      "formUsed": "Ce formulaire a déjà enregistré un paiement. Pour en enregistrer un autre, repartez du bail",
+      "noAnswer": "Aucune réponse : le paiement est peut-être déjà enregistré. Appuyez de nouveau sur « Enregistrer le paiement » : il n’est jamais enregistré deux fois",
+      "changed": "Quelque chose a changé entre-temps. Actualisez la page",
+      "receipt": "Le reçu n’a pas pu être ouvert. Réessayez dans un instant"
+    }
+  },
+  "settings": {
+    "title": "Réglages",
+    "loading": "Chargement",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "agency": {
+      "title": "Votre agence",
+      "text": "Ces informations figurent sur les reçus et les baux.",
+      "name": "Nom",
+      "nameAr": "Nom en arabe",
+      "nameArHint": "Utilisé sur les reçus et les baux en arabe",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "defaultLocale": "Langue habituelle des reçus"
+    },
+    "rate": {
+      "title": "Taux de change",
+      "text": "Il est proposé quand vous enregistrez un paiement et sert au total en USD du tableau de bord. Un nouveau taux ne change jamais un paiement déjà enregistré.",
+      "rate": "LBP pour 1 USD",
+      "rateHint": "Exemple : 89 500",
+      "effectiveDate": "À partir du",
+      "submit": "Enregistrer le taux",
+      "none": "Aucun taux défini pour l’instant.",
+      "confirm": "Ce taux est correct",
+      "unusual": "Ce taux est loin de votre taux habituel, {rate}. Vérifiez qu’il ne manque pas de zéro, puis cochez la case s’il est correct"
     }
   },
   "documents": {

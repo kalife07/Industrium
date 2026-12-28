@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toAmountText, toDecimalText, westernDigits } from "./digits";
+import { toAmountText, toDecimalText, toRateText, westernDigits, withoutZeros } from "./digits";
 
 describe("westernDigits", () => {
   it("turns Arabic and Persian digits into 0-9", () => {
@@ -46,5 +46,32 @@ describe("toDecimalText", () => {
 
   it.each(["1,200", "1.200", "1,200.50", "-5", "12 m²", "", "1e3"])("refuses %s", (input) => {
     expect(toDecimalText(input)).toBeNull();
+  });
+});
+
+describe("exchange rates", () => {
+  it.each([
+    ["89,500", "89500"],
+    ["٨٩٬٥٠٠", "89500"],
+    ["89500.1234", "89500.1234"],
+    ["89500٫1234", "89500.1234"],
+  ])("reads %s", (input, expected) => {
+    expect(toRateText(input)).toBe(expected);
+  });
+
+  it.each(["", "-1", "89500.12345", "1,5,0"])("refuses %s", (input) => {
+    expect(toRateText(input)).toBeNull();
+  });
+});
+
+describe("withoutZeros", () => {
+  it.each([
+    ["45000000.00", "45000000"],
+    ["89500.0000", "89500"],
+    ["89500.5000", "89500.50"],
+    ["1250.50", "1250.50"],
+    ["1250", "1250"],
+  ])("shortens %s to %s", (number, expected) => {
+    expect(withoutZeros(number)).toBe(expected);
   });
 });

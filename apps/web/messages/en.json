@@ -15,7 +15,9 @@
     "dashboard": "Dashboard",
     "properties": "Properties",
     "tenants": "Tenants",
-    "leases": "Leases"
+    "leases": "Leases",
+    "payments": "Payments",
+    "settings": "Settings"
   },
   "form": {
     "email": "Email",
@@ -164,9 +166,12 @@
       "pastEnd": "Past its end",
       "protected": "Tenant protected until <n>{date}</n>",
       "firstOnly": "Showing the first {shown} of {total}.",
-      "openLease": "Open the lease"
+      "openLease": "Open the lease",
+      "recordPayment": "Record a payment"
     },
-    "addProperty": "Add a property"
+    "addProperty": "Add a property",
+    "changeRate": "Change",
+    "setRate": "Set the exchange rate"
   },
   "caza": {
     "BEIRUT": "Beirut",
@@ -378,7 +383,9 @@
     },
     "openLease": "Open the lease",
     "newLease": "New lease",
-    "allLeases": "All leases of this tenant"
+    "allLeases": "All leases of this tenant",
+    "recordPayment": "Record a payment",
+    "allPayments": "All payments of this tenant"
   },
   "leaseStatus": {
     "DRAFT": "Draft",
@@ -586,6 +593,122 @@
       "rentPaid": "The rent of the period from {date} is already paid, even in part, or was settled before. Leave that period out",
       "rentUnchanged": "This is already the rent for these periods",
       "beforeSignature": "This is before the lease was signed"
+    }
+  },
+  "paymentMethod": {
+    "CASH": "Cash",
+    "BANK_TRANSFER": "Bank transfer",
+    "MONEY_TRANSFER": "Money transfer service",
+    "CHEQUE": "Cheque"
+  },
+  "payments": {
+    "title": "Payments",
+    "loading": "Loading",
+    "add": "Record a payment",
+    "back": "All payments",
+    "none": "No payments yet.",
+    "noResults": "No payment matches this choice.",
+    "count": "{count, plural, one {# payment} other {# payments}}",
+    "show": "Which payments to show",
+    "all": "All",
+    "clear": "Show all payments",
+    "ofLease": "Only the payments of one lease are shown.",
+    "ofTenant": "Only the payments of one tenant are shown.",
+    "allOfLease": "All {count} payments of this lease",
+    "receiptNumber": "Receipt {number}",
+    "voided": "Cancelled",
+    "inAdvance": "{amount} paid in advance",
+    "chooseLease": "Choose whose rent was paid.",
+    "noLease": "Rent can be paid once a lease is active.",
+    "toLeases": "Go to the leases",
+    "continue": "Continue",
+    "oldestFirst": "Oldest unpaid rent first",
+    "period": "Rent period",
+    "paid": "Paid",
+    "stillOwed": "Still owed",
+    "credit": "Paid in advance",
+    "details": "Details",
+    "openReceipt": "Open the receipt",
+    "whatItPaid": "What it paid",
+    "noRentYet": "No rent yet: all of it is kept as paid in advance.",
+    "paidNothing": "This payment is cancelled, so it no longer pays any rent.",
+    "fields": {
+      "leaseId": "Lease",
+      "amount": "Amount received",
+      "currency": "Currency received",
+      "exchangeRate": "Exchange rate (LBP for 1 USD)",
+      "method": "Payment method",
+      "receivedOn": "Received on",
+      "reference": "Reference",
+      "rentChargeId": "Pays for",
+      "receiptLocale": "Language of the receipt",
+      "reason": "Reason",
+      "voidedOn": "Cancelled on"
+    },
+    "hints": {
+      "amount": "Oldest unpaid rent: {dates}, {left} left",
+      "allPaid": "All rent of this lease is paid. This payment will be kept as paid in advance",
+      "currency": "What you were actually given. USD means fresh dollars",
+      "reference": "Optional: number of the cheque or transfer",
+      "exchangeRate": "Your current rate. Change it if you agreed on another one",
+      "noRate": "You haven't set a rate yet. Enter the one you agreed on",
+      "creditRate": "Only if the rent is in the other currency"
+    },
+    "check": {
+      "open": "Check",
+      "title": "Check before recording",
+      "nothingOwed": "No rent is owed, so all of it is kept as paid in advance.",
+      "record": "Record the payment",
+      "change": "Change"
+    },
+    "useCredit": {
+      "title": "Use what was paid in advance",
+      "text": "It pays the oldest unpaid rent of the lease you choose. The receipt stays as it is.",
+      "submit": "Pay with it"
+    },
+    "void": {
+      "open": "Cancel this payment",
+      "text": "For a payment entered by mistake. The rent it paid is owed again. The receipt keeps its number and is marked as cancelled.",
+      "submit": "Yes, cancel it"
+    },
+    "problems": {
+      "lbpDecimals": "Amounts in Lebanese pounds have no decimals",
+      "inFuture": "This date is in the future",
+      "rateNeeded": "Enter how many Lebanese pounds one dollar was worth",
+      "rateAlreadySet": "This payment already has its own rate",
+      "alreadyPaid": "This rent is now paid or cancelled. Reload the page",
+      "nothingOwed": "No rent is owed on this lease",
+      "formUsed": "This form already recorded a payment. To record another one, start again from the lease",
+      "noAnswer": "There was no answer, so the payment may already be recorded. Press “Record the payment” again: it is never recorded twice",
+      "changed": "Something has changed in the meantime. Reload the page",
+      "receipt": "The receipt couldn't be opened. Try again in a moment"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "loading": "Loading",
+    "save": "Save",
+    "saved": "Saved",
+    "agency": {
+      "title": "Your agency",
+      "text": "Printed on receipts and leases.",
+      "name": "Name",
+      "nameAr": "Name in Arabic",
+      "nameArHint": "Used on receipts and leases in Arabic",
+      "phone": "Phone",
+      "address": "Address",
+      "defaultLocale": "Usual language of receipts"
+    },
+    "rate": {
+      "title": "Exchange rate",
+      "text": "Used to suggest a rate when you record a payment, and for the total in USD on the dashboard. A new rate never changes a payment that is already recorded.",
+      "rate": "LBP for 1 USD",
+      "rateHint": "Example: 89,500",
+      "effectiveDate": "From",
+      "submit": "Save the rate",
+      "none": "No rate set yet.",
+      "confirm": "This rate is right",
+      "unusual": "This is far from your usual rate, {rate}. Check that no zero is missing, then tick the box if it's right"
     }
   },
   "documents": {

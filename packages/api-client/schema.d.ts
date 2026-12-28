@@ -517,6 +517,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Payments
+         * @description Latest receipt first.
+         */
+        get: operations["list_payments"];
+        put?: never;
+        /**
+         * Record Payment
+         * @description Sending the same payment again with the same key returns the first one.
+         */
+        post: operations["record_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Payment
+         * @description Which rent it would pay, and the conversion. Saves nothing.
+         */
+        post: operations["preview_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payment */
+        get: operations["get_payment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Payment Credit
+         * @description Pays more rent with what is left of this payment, at its own rate.
+         */
+        post: operations["use_payment_credit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void Payment
+         * @description For a payment entered by mistake. Its receipt is stamped as cancelled.
+         */
+        post: operations["void_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payment Receipt */
+        get: operations["get_payment_receipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exchange Rates
+         * @description Latest first.
+         */
+        get: operations["list_exchange_rates"];
+        put?: never;
+        /**
+         * Set Exchange Rate
+         * @description A correction is a new rate. Payments that were already recorded keep theirs.
+         */
+        post: operations["set_exchange_rate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exchange-rates/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Current Exchange Rate */
+        get: operations["get_current_exchange_rate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/upload-url": {
         parameters: {
             query?: never;
@@ -622,6 +781,42 @@ export interface components {
             overdue: components["schemas"]["OverdueList"];
             endingLeases: components["schemas"]["EndingLeaseList"];
         };
+        /** AllocationOut */
+        AllocationOut: {
+            /**
+             * Rentchargeid
+             * Format: uuid
+             */
+            rentChargeId: string;
+            /**
+             * Leaseid
+             * Format: uuid
+             */
+            leaseId: string;
+            /**
+             * Periodstart
+             * Format: date
+             */
+            periodStart: string;
+            /**
+             * Periodend
+             * Format: date
+             */
+            periodEnd: string;
+            /**
+             * Amountinchargecurrency
+             * @example 500.00
+             */
+            amountInChargeCurrency: string;
+            chargeCurrency: components["schemas"]["Currency"];
+            /**
+             * Amountinpaymentcurrency
+             * @example 500.00
+             */
+            amountInPaymentCurrency: string;
+            /** Exchangerate */
+            exchangeRate: string | null;
+        };
         /** Balance */
         Balance: {
             currency: components["schemas"]["Currency"];
@@ -682,6 +877,23 @@ export interface components {
             languagePair: components["schemas"]["LanguagePair"];
             prevailingLanguage: components["schemas"]["Locale"];
         };
+        /** CreditUse */
+        CreditUse: {
+            /** Leaseid */
+            leaseId?: string | null;
+            /** Rentchargeids */
+            rentChargeIds?: string[] | null;
+            /**
+             * Exchangerate
+             * @description Only if a conversion is needed and the payment has no rate
+             */
+            exchangeRate?: string | null;
+            /**
+             * Confirmrate
+             * @default false
+             */
+            confirmRate: boolean;
+        };
         /**
          * Currency
          * @enum {string}
@@ -711,7 +923,7 @@ export interface components {
         CurrentRate: {
             /**
              * Rate
-             * @example 500.00
+             * @example 89500.0000
              */
             rate: string;
             /**
@@ -859,6 +1071,60 @@ export interface components {
             details: {
                 [key: string]: unknown;
             };
+        };
+        /** ExchangeRateCreate */
+        ExchangeRateCreate: {
+            /**
+             * Rate
+             * @description LBP per 1 USD
+             * @example 89500
+             */
+            rate: string;
+            /**
+             * Effectivedate
+             * @description Today, unless given
+             */
+            effectiveDate?: string | null;
+            /**
+             * Confirmrate
+             * @description Accepts a rate more than 20% away from the current one
+             * @default false
+             */
+            confirmRate: boolean;
+        };
+        /** ExchangeRateList */
+        ExchangeRateList: {
+            /** Data */
+            data: components["schemas"]["ExchangeRateOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** ExchangeRateOut */
+        ExchangeRateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Rate
+             * @example 89500.0000
+             */
+            rate: string;
+            /**
+             * Effectivedate
+             * Format: date
+             */
+            effectiveDate: string;
+            /**
+             * Setbyuserid
+             * Format: uuid
+             */
+            setByUserId: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1055,6 +1321,11 @@ export interface components {
             yearlyRent: string | null;
             /** Contractdocumentid */
             contractDocumentId: string | null;
+            /**
+             * Haspayments
+             * @description Valid ones. Then the lease can't be cancelled
+             */
+            hasPayments: boolean;
             /** Warnings */
             warnings: components["schemas"]["LeaseWarning"][];
         };
@@ -1338,16 +1609,195 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PaymentCreate */
+        PaymentCreate: {
+            /**
+             * Leaseid
+             * Format: uuid
+             */
+            leaseId: string;
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
+            currency: components["schemas"]["Currency"];
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * Receivedon
+             * Format: date
+             */
+            receivedOn: string;
+            /**
+             * Exchangerate
+             * @description LBP per 1 USD. Needed for LBP, or for rent in the other currency
+             */
+            exchangeRate?: string | null;
+            /**
+             * Confirmrate
+             * @description Accepts a rate more than 20% away from the usual one
+             * @default false
+             */
+            confirmRate: boolean;
+            /**
+             * Reference
+             * @description Cheque or transfer number
+             */
+            reference?: string | null;
+            /**
+             * Rentchargeids
+             * @description Pays these, in this order, instead of the oldest unpaid rent
+             */
+            rentChargeIds?: string[] | null;
+            /** @description The organization's by default */
+            receiptLocale?: components["schemas"]["Locale"] | null;
+        };
         /**
          * PaymentFrequency
          * @enum {string}
          */
         PaymentFrequency: "MONTHLY" | "QUARTERLY" | "SEMI_ANNUAL" | "ANNUAL";
+        /** PaymentLease */
+        PaymentLease: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            property: components["schemas"]["PropertyRef"];
+        };
+        /** PaymentList */
+        PaymentList: {
+            /** Data */
+            data: components["schemas"]["PaymentOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /**
+         * PaymentMethod
+         * @enum {string}
+         */
+        PaymentMethod: "CASH" | "BANK_TRANSFER" | "MONEY_TRANSFER" | "CHEQUE";
+        /** PaymentOut */
+        PaymentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Receiptnumber */
+            receiptNumber: number;
+            /**
+             * Leaseid
+             * Format: uuid
+             */
+            leaseId: string;
+            /**
+             * Tenantid
+             * Format: uuid
+             */
+            tenantId: string;
+            lease: components["schemas"]["PaymentLease"];
+            tenant: components["schemas"]["TenantRef"];
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
+            currency: components["schemas"]["Currency"];
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * Receivedon
+             * Format: date
+             */
+            receivedOn: string;
+            /** Exchangerate */
+            exchangeRate: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+            /**
+             * Creditamount
+             * @description Null when the payment is voided
+             */
+            creditAmount: string | null;
+            /** Voidedat */
+            voidedAt: string | null;
+            /** Voidreason */
+            voidReason: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** PaymentPreview */
+        PaymentPreview: {
+            /** Allocations */
+            allocations: components["schemas"]["PlannedAllocation"][];
+            /**
+             * Creditamount
+             * @example 500.00
+             */
+            creditAmount: string;
+        };
         /**
          * PaymentStatus
          * @enum {string}
          */
         PaymentStatus: "UNPAID" | "PARTIAL" | "PAID";
+        /** PaymentVoid */
+        PaymentVoid: {
+            /** Reason */
+            reason: string;
+        };
+        /** PlannedAllocation */
+        PlannedAllocation: {
+            /**
+             * Rentchargeid
+             * Format: uuid
+             */
+            rentChargeId: string;
+            /**
+             * Leaseid
+             * Format: uuid
+             */
+            leaseId: string;
+            /**
+             * Periodstart
+             * Format: date
+             */
+            periodStart: string;
+            /**
+             * Periodend
+             * Format: date
+             */
+            periodEnd: string;
+            /**
+             * Amountinchargecurrency
+             * @example 500.00
+             */
+            amountInChargeCurrency: string;
+            chargeCurrency: components["schemas"]["Currency"];
+            /**
+             * Amountinpaymentcurrency
+             * @example 500.00
+             */
+            amountInPaymentCurrency: string;
+            /** Exchangerate */
+            exchangeRate: string | null;
+            /**
+             * Stillowed
+             * @description Of this period afterwards, in the currency of the rent
+             * @example 500.00
+             */
+            stillOwed: string;
+        };
         /** PlannedCharge */
         PlannedCharge: {
             /** Sequence */
@@ -3110,6 +3560,352 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RentChargeList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payments: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                tenantId?: string | null;
+                /** @description Recorded for this lease, or used for its rent */
+                leaseId?: string | null;
+                currency?: components["schemas"]["Currency"] | null;
+                method?: components["schemas"]["PaymentMethod"] | null;
+                receivedFrom?: string | null;
+                receivedTo?: string | null;
+                voided?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_payment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A new UUID for each payment. Required */
+                "idempotency-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Was already recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_payment_credit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditUse"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    void_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentVoid"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exchange_rates: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_exchange_rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeRateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_current_exchange_rate: {
+        parameters: {
+            query?: {
+                on?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateOut"];
                 };
             };
             /** @description Validation Error */

@@ -65,9 +65,17 @@ export function chosenLeases({
   };
 }
 
+/** Rent can be paid once the lease was activated, also after it has ended. */
+export function canBePaid({ status }: Pick<Schemas["LeaseOut"], "status">): boolean {
+  return status !== "DRAFT" && status !== "CANCELLED";
+}
+
 /** What can be done with a lease on a given day. The API checks it again. */
 export function possibleActions(
-  lease: Pick<Schemas["LeaseOut"], "status" | "endDate" | "startDate" | "protectedEndDate">,
+  lease: Pick<
+    Schemas["LeaseOut"],
+    "status" | "endDate" | "startDate" | "protectedEndDate" | "hasPayments"
+  >,
   today: string,
 ) {
   const isActive = lease.status === "ACTIVE";
@@ -75,7 +83,7 @@ export function possibleActions(
   return {
     canEnd,
     canTerminate: isActive && !canEnd && today >= lease.startDate,
-    canCancel: isActive || lease.status === "DRAFT",
+    canCancel: (isActive && !lease.hasPayments) || lease.status === "DRAFT",
     /** Ending it now needs an extra confirmation. */
     isProtected: lease.protectedEndDate !== null && today < lease.protectedEndDate,
   };

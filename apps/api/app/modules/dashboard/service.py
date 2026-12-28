@@ -35,6 +35,7 @@ from app.modules.dashboard.schemas import (
     Summary,
     TicketCounts,
 )
+from app.modules.exchange_rates.service import rate_on
 from app.modules.leases.schedule import add_months
 from app.modules.leases.schemas import LeaseRef, PropertyRef, TenantRef
 from app.money.conversion import CENT, total_in_usd
@@ -47,7 +48,7 @@ ZERO = Decimal("0.00")
 async def summary(
     session: AsyncSession, organization_id: UUID, start: date, end: date, today: date
 ) -> Summary:
-    rate = await _current_rate(session, organization_id, today)
+    rate = await rate_on(session, organization_id, today)
     rent = await _rent(session, organization_id, start, end, today)
     return Summary(
         from_date=start,
@@ -63,20 +64,6 @@ async def summary(
         leases=await _lease_counts(session, organization_id, today),
         tickets=await _ticket_counts(session, organization_id),
     )
-
-
-async def _current_rate(
-    session: AsyncSession, organization_id: UUID, today: date
-) -> ExchangeRate | None:
-    rate: ExchangeRate | None = await session.scalar(
-        select(ExchangeRate)
-        .where(
-            ExchangeRate.organization_id == organization_id, ExchangeRate.effective_date <= today
-        )
-        .order_by(ExchangeRate.effective_date.desc(), ExchangeRate.created_at.desc())
-        .limit(1)
-    )
-    return rate
 
 
 async def _occupancy(session: AsyncSession, organization_id: UUID) -> Occupancy:

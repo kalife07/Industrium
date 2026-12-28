@@ -208,6 +208,7 @@ class LeaseOut(LeaseTerms):
     )
     yearly_rent: Money | None = Field(description="Null when some periods have another rent")
     contract_document_id: UUID | None
+    has_payments: bool = Field(description="Valid ones. Then the lease can't be cancelled")
     warnings: list[LeaseWarning]
 
 

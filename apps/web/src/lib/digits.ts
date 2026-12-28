@@ -18,3 +18,14 @@ export function toDecimalText(input: string): string | null {
   const text = westernDigits(input).replace(/\s/g, "").replace(/[,٫]/, ".");
   return /^\d+(\.\d{1,2})?$/.test(text) ? text : null;
 }
+
+/** An exchange rate: like an amount, or with up to four decimals. */
+export function toRateText(input: string): string | null {
+  const text = westernDigits(input).replace(/\s/g, "").replace(/٫/g, ".");
+  return toAmountText(input) ?? (/^\d+\.\d{1,4}$/.test(text) ? text : null);
+}
+
+/** "45000000.00" → "45000000" and "89500.5000" → "89500.50", which are easier to change. */
+export function withoutZeros(number: string): string {
+  return number.replace(/\.0+$/, "").replace(/(\.\d{2,}?)0+$/, "$1");
+}

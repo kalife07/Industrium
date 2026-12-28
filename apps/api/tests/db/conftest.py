@@ -170,8 +170,8 @@ class Person:
     def get(self, path: str, **params: str) -> Any:
         return self.client.get(f"/api/v1{path}", headers=self.headers, params=params)
 
-    def post(self, path: str, body: object) -> Any:
-        return self.client.post(f"/api/v1{path}", headers=self.headers, json=body)
+    def post(self, path: str, body: object, **headers: str) -> Any:
+        return self.client.post(f"/api/v1{path}", headers=self.headers | headers, json=body)
 
     def patch(self, path: str, body: object) -> Any:
         return self.client.patch(f"/api/v1{path}", headers=self.headers, json=body)

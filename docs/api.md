@@ -24,7 +24,7 @@ Phase 2 of [PLAN.md](../PLAN.md). It replaces section 4 of the plan. The tables 
 | An active lease can be cancelled at any time, as long as it has no valid payment | A lease activated with the wrong rent could not be corrected: terminating it still blocks the same dates. `database.md` section 7 was updated to match |
 | A payment pays the chosen lease's charges by default, not all of the tenant's | A tenant with two units pays for one of them |
 | Ending or terminating a lease inside the protected period needs an explicit confirmation | The landlord may be about to do something illegal |
-| A rate more than 20% away from the current one needs an explicit confirmation | Typing 8,950 instead of 89,500 would make a wrong receipt. The 20% is my proposal |
+| A rate more than 20% away from the organization's own needs an explicit confirmation, also when setting that rate | Typing 8,950 instead of 89,500 would make a wrong receipt, and a wrong saved rate would hide the next mistakes. The 20% is my proposal |
 | A resolved ticket can go back to `IN_PROGRESS` | The repair may not have worked |
 
 None of this changes a table. The new flows were tried on the approved schema (section 14).
@@ -226,6 +226,7 @@ All for landlords.
 | `terminatedOn` | — | — | |
 | `templateVersion`, `languagePair`, `prevailingLanguage` | — | — | Set by `/contract`. Cleared if the draft is edited, so an outdated contract isn't used. Entering `signedOn` alone clears nothing, because the contract leaves that date blank to fill in by hand |
 | `contractDocumentId` | — | — | The current contract, or `null` |
+| `hasPayments` | — | — | Whether a valid payment was recorded for this lease or pays its rent. It can't be cancelled then |
 | `warnings` | — | — | See below |
 
 **Actions**
@@ -280,13 +281,13 @@ All for landlords.
 
 | Endpoint | Does | Errors |
 |---|---|---|
-| `GET /payments` | Filters: `tenantId`, `leaseId`, `currency`, `method`, `receivedFrom`, `receivedTo`, `voided`. Latest receipt first | |
-| `POST /payments/preview` | Same body as `POST /payments`. Returns `allocations` and `creditAmount`, and saves nothing | Those of `POST /payments` |
+| `GET /payments` | Filters: `tenantId`, `leaseId` (recorded for this lease, or used for its rent), `currency`, `method`, `receivedFrom`, `receivedTo`, `voided`. Latest receipt first | |
+| `POST /payments/preview` | Same body as `POST /payments`. Returns `allocations`, each also with `stillOwed`, and `creditAmount`. Saves nothing | Those of `POST /payments` |
 | `POST /payments` | Records the payment and its receipt. 201 | See below |
 | `GET /payments/:id` | | |
-| `POST /payments/:id/allocations` | Uses the remaining credit. Body: `leaseId` or `rentChargeIds`, and `exchangeRate` only if a conversion is needed and the payment has no rate | `PAYMENT_VOIDED`, `NO_CREDIT_LEFT`, `CHARGE_NOT_PAYABLE`, `EXCHANGE_RATE_REQUIRED` |
+| `POST /payments/:id/allocations` | Uses the remaining credit. Body: `leaseId` or `rentChargeIds`, `exchangeRate` only if a conversion is needed and the payment has no rate, and `confirmRate` | `PAYMENT_VOIDED`, `NO_CREDIT_LEFT`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `EXCHANGE_RATE_REQUIRED`, `RATE_CONFIRMATION_REQUIRED` |
 | `POST /payments/:id/void` | Body: `reason`. The receipt number stays used | `PAYMENT_VOIDED` |
-| `GET /payments/:id/receipt` | Returns `url` and `expiresAt` for the PDF | |
+| `GET /payments/:id/receipt` | Returns `url` and `expiresAt` for the PDF | `PDF_UNAVAILABLE` |
 
 | Field | Create | Notes |
 |---|---|---|
@@ -296,20 +297,20 @@ All for landlords.
 | `amount`, `currency`, `method` | required | LBP must be a whole number |
 | `receivedOn` | required | Not in the future |
 | `exchangeRate` | depends | Required for LBP, or when a charge is in another currency |
-| `confirmRate` | optional | `true` to accept a rate more than 20% away from the current one |
+| `confirmRate` | optional | `true` to accept a rate more than 20% away from the one set for `receivedOn`, or from today's if there was none. Without any rate set, nothing is compared |
 | `reference` | optional | |
 | `rentChargeIds` | optional | Charges to pay, in this order. They may belong to the tenant's other leases |
 | `receiptLocale` | optional | Language of the receipt. Default: the organization's |
 | `allocations` | — | `rentChargeId`, `leaseId`, `periodStart`, `periodEnd`, `amountInChargeCurrency`, `chargeCurrency`, `amountInPaymentCurrency`, `exchangeRate` |
-| `creditAmount` | — | What is left, in the payment's currency |
+| `creditAmount` | — | What is left, in the payment's currency. `null` when the payment is voided |
 | `voidedAt`, `voidReason` | — | |
 
-**Errors when recording a payment:** `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `EXCHANGE_RATE_REQUIRED`, `RATE_CONFIRMATION_REQUIRED`.
+**Errors when recording a payment:** `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_REUSED`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `EXCHANGE_RATE_REQUIRED`, `RATE_CONFIRMATION_REQUIRED`. `CHARGE_NOT_PAYABLE` gives the `rentChargeId`, `IDEMPOTENCY_KEY_REUSED` the `paymentId`, and `RATE_CONFIRMATION_REQUIRED` the `currentRate`. Field codes: `LBP_WITH_DECIMALS`, `IN_FUTURE`, and `ALREADY_SET` for a rate sent with credit that already has one.
 
 - **Which charges are paid:** without `rentChargeIds`, the lease's unpaid charges, oldest first, including future ones. What remains after that is credit.
 - **`Idempotency-Key`** is a UUID made when the form opens. The same key with the same payment returns the first one with 200. The same key with different details is refused with `IDEMPOTENCY_KEY_REUSED`.
 - **A payment can't be edited.** To correct one, void it and record it again.
-- **The receipt PDF** is made right after the payment is saved. If that fails, the payment stands and the PDF is made on the next request. A voided payment's receipt is stamped as void.
+- **The receipt PDF** is made right after the answer is sent. If that fails, the payment stands and the PDF is made on the next request. It is printed only from what was saved with the payment, so a reprint says the same after a name or a rate changes. A voided payment gets a second PDF, stamped as cancelled. Credit used later doesn't change the receipt.
 
 **Example**
 
@@ -353,7 +354,7 @@ All for landlords.
 | `PATCH /expenses/:id` | | `EXPENSE_VOIDED`, and those of `POST` |
 | `POST /expenses/:id/void` | Body: `reason` | `EXPENSE_VOIDED` |
 | `GET /exchange-rates` | Latest first | |
-| `POST /exchange-rates` | Body: `rate` (required), `effectiveDate` (default today). A correction is a new rate | |
+| `POST /exchange-rates` | Body: `rate` (required), `effectiveDate` (default today, and may be in the future), `confirmRate` as for payments. A correction is a new rate | `RATE_CONFIRMATION_REQUIRED` |
 | `GET /exchange-rates/current` | The rate that applies today, or on the date in `on` | `EXCHANGE_RATE_NOT_SET` |
 
 | Expense field | Create | Change | Notes |

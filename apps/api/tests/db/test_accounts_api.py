@@ -29,6 +29,11 @@ LANDLORD_PATHS = [
     f"/leases/{uuid4()}",
     f"/leases/{uuid4()}/schedule-preview",
     f"/leases/{uuid4()}/rent-charges",
+    "/payments",
+    f"/payments/{uuid4()}",
+    f"/payments/{uuid4()}/receipt",
+    "/exchange-rates",
+    "/exchange-rates/current",
     "/documents?unlinked=true",
     f"/documents/{uuid4()}/download-url",
 ]

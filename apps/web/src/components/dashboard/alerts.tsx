@@ -26,6 +26,13 @@ export async function Alerts({ locale }: { locale: Locale }) {
                 <Money amount={row.overdueAmount} currency={row.currency} />
               </p>
               <p className="text-sm text-slate-600">{t("daysLate", { count: row.daysOverdue })}</p>
+              <Link
+                href={{ pathname: "/payments/new", query: { leaseId: row.lease.id } }}
+                prefetch={false}
+                className={`${linkStyle} text-sm`}
+              >
+                {t("recordPayment")}
+              </Link>
             </Item>
           ))}
         </List>

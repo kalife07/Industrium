@@ -65,9 +65,15 @@ export function ActionForm({
           <div className="clear-both grid gap-5 sm:grid-cols-2">{grouped.map(show)}</div>
         </fieldset>
       ))}
+      {state.confirm && show({ name: "confirm", label: state.confirm, type: "checkbox" })}
       <button type="submit" disabled={isPending} aria-busy={isPending} className={TONES[tone]}>
         {submit}
       </button>
+      {state.saved && !isPending && (
+        <p role="status" className="text-emerald-800">
+          {state.saved}
+        </p>
+      )}
     </form>
   );
 }

@@ -2,6 +2,10 @@
 export type FormState = {
   /** Shown instead of the form: there is nothing more to do here. */
   done?: string;
+  /** Shown under the form, which stays. */
+  saved?: string;
+  /** Text of a box to tick before sending again. The form sends it as "confirm". */
+  confirm?: string;
   message?: string;
   fields?: Record<string, string>;
   values?: Record<string, string>;

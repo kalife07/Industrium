@@ -2188,6 +2188,687 @@
         }
       }
     },
+    "/api/v1/payments": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List Payments",
+        "description": "Latest receipt first.",
+        "operationId": "list_payments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Pagesize"
+            }
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenantid"
+            }
+          },
+          {
+            "name": "leaseId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for this lease, or used for its rent",
+              "title": "Leaseid"
+            },
+            "description": "Recorded for this lease, or used for its rent"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Currency"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PaymentMethod"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
+            }
+          },
+          {
+            "name": "receivedFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Receivedfrom"
+            }
+          },
+          {
+            "name": "receivedTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Receivedto"
+            }
+          },
+          {
+            "name": "voided",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Voided"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Record Payment",
+        "description": "Sending the same payment again with the same key returns the first one.",
+        "operationId": "record_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A new UUID for each payment. Required",
+              "title": "Idempotency-Key"
+            },
+            "description": "A new UUID for each payment. Required"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Was already recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/preview": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Preview Payment",
+        "description": "Which rent it would pay, and the conversion. Saves nothing.",
+        "operationId": "preview_payment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/{payment_id}": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Get Payment",
+        "operationId": "get_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/allocations": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Use Payment Credit",
+        "description": "Pays more rent with what is left of this payment, at its own rate.",
+        "operationId": "use_payment_credit",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditUse"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/void": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Void Payment",
+        "description": "For a payment entered by mistake. Its receipt is stamped as cancelled.",
+        "operationId": "void_payment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentVoid"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/{payment_id}/receipt": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Get Payment Receipt",
+        "operationId": "get_payment_receipt",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exchange-rates": {
+      "get": {
+        "tags": [
+          "exchange rates"
+        ],
+        "summary": "List Exchange Rates",
+        "description": "Latest first.",
+        "operationId": "list_exchange_rates",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Pagesize"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRateList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "exchange rates"
+        ],
+        "summary": "Set Exchange Rate",
+        "description": "A correction is a new rate. Payments that were already recorded keep theirs.",
+        "operationId": "set_exchange_rate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeRateCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exchange-rates/current": {
+      "get": {
+        "tags": [
+          "exchange rates"
+        ],
+        "summary": "Get Current Exchange Rate",
+        "operationId": "get_current_exchange_rate",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/upload-url": {
       "post": {
         "tags": [
@@ -2590,6 +3271,73 @@
         ],
         "title": "Alerts"
       },
+      "AllocationOut": {
+        "properties": {
+          "rentChargeId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rentchargeid"
+          },
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leaseid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodstart"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodend"
+          },
+          "amountInChargeCurrency": {
+            "type": "string",
+            "title": "Amountinchargecurrency",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "chargeCurrency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "amountInPaymentCurrency": {
+            "type": "string",
+            "title": "Amountinpaymentcurrency",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "exchangeRate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "89500.0000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchangerate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rentChargeId",
+          "leaseId",
+          "periodStart",
+          "periodEnd",
+          "amountInChargeCurrency",
+          "chargeCurrency",
+          "amountInPaymentCurrency",
+          "exchangeRate"
+        ],
+        "title": "AllocationOut"
+      },
       "Balance": {
         "properties": {
           "currency": {
@@ -2764,6 +3512,63 @@
         ],
         "title": "ContractRequest"
       },
+      "CreditUse": {
+        "properties": {
+          "leaseId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leaseid"
+          },
+          "rentChargeIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 120,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rentchargeids"
+          },
+          "exchangeRate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,14}(\\.[0-9]{1,4})?$",
+                "examples": [
+                  "89500"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchangerate",
+            "description": "Only if a conversion is needed and the payment has no rate"
+          },
+          "confirmRate": {
+            "type": "boolean",
+            "title": "Confirmrate",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreditUse"
+      },
       "Currency": {
         "type": "string",
         "enum": [
@@ -2809,7 +3614,7 @@
             "type": "string",
             "title": "Rate",
             "examples": [
-              "500.00"
+              "89500.0000"
             ]
           },
           "effectiveDate": {
@@ -3188,6 +3993,104 @@
           "message"
         ],
         "title": "ErrorResponse"
+      },
+      "ExchangeRateCreate": {
+        "properties": {
+          "rate": {
+            "type": "string",
+            "pattern": "^[0-9]{1,14}(\\.[0-9]{1,4})?$",
+            "title": "Rate",
+            "description": "LBP per 1 USD",
+            "examples": [
+              "89500"
+            ]
+          },
+          "effectiveDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effectivedate",
+            "description": "Today, unless given"
+          },
+          "confirmRate": {
+            "type": "boolean",
+            "title": "Confirmrate",
+            "description": "Accepts a rate more than 20% away from the current one",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rate"
+        ],
+        "title": "ExchangeRateCreate"
+      },
+      "ExchangeRateList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ExchangeRateOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ExchangeRateList"
+      },
+      "ExchangeRateOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate",
+            "examples": [
+              "89500.0000"
+            ]
+          },
+          "effectiveDate": {
+            "type": "string",
+            "format": "date",
+            "title": "Effectivedate"
+          },
+          "setByUserId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Setbyuserid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rate",
+          "effectiveDate",
+          "setByUserId",
+          "createdAt"
+        ],
+        "title": "ExchangeRateOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -3670,6 +4573,11 @@
             ],
             "title": "Contractdocumentid"
           },
+          "hasPayments": {
+            "type": "boolean",
+            "title": "Haspayments",
+            "description": "Valid ones. Then the lease can't be cancelled"
+          },
           "warnings": {
             "items": {
               "$ref": "#/components/schemas/LeaseWarning"
@@ -3709,6 +4617,7 @@
           "nextPeriodStart",
           "yearlyRent",
           "contractDocumentId",
+          "hasPayments",
           "warnings"
         ],
         "title": "LeaseOut"
@@ -4441,6 +5350,109 @@
         ],
         "title": "PageMeta"
       },
+      "PaymentCreate": {
+        "properties": {
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leaseid"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,16}(\\.[0-9]{1,2})?$",
+            "title": "Amount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "receivedOn": {
+            "type": "string",
+            "format": "date",
+            "title": "Receivedon"
+          },
+          "exchangeRate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,14}(\\.[0-9]{1,4})?$",
+                "examples": [
+                  "89500"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchangerate",
+            "description": "LBP per 1 USD. Needed for LBP, or for rent in the other currency"
+          },
+          "confirmRate": {
+            "type": "boolean",
+            "title": "Confirmrate",
+            "description": "Accepts a rate more than 20% away from the usual one",
+            "default": false
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "Cheque or transfer number"
+          },
+          "rentChargeIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 120,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rentchargeids",
+            "description": "Pays these, in this order, instead of the oldest unpaid rent"
+          },
+          "receiptLocale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The organization's by default"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "leaseId",
+          "amount",
+          "currency",
+          "method",
+          "receivedOn"
+        ],
+        "title": "PaymentCreate"
+      },
       "PaymentFrequency": {
         "type": "string",
         "enum": [
@@ -4451,6 +5463,227 @@
         ],
         "title": "PaymentFrequency"
       },
+      "PaymentLease": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "property": {
+            "$ref": "#/components/schemas/PropertyRef"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "property"
+        ],
+        "title": "PaymentLease"
+      },
+      "PaymentList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PaymentList"
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "enum": [
+          "CASH",
+          "BANK_TRANSFER",
+          "MONEY_TRANSFER",
+          "CHEQUE"
+        ],
+        "title": "PaymentMethod"
+      },
+      "PaymentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "receiptNumber": {
+            "type": "integer",
+            "title": "Receiptnumber"
+          },
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leaseid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenantid"
+          },
+          "lease": {
+            "$ref": "#/components/schemas/PaymentLease"
+          },
+          "tenant": {
+            "$ref": "#/components/schemas/TenantRef"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          },
+          "receivedOn": {
+            "type": "string",
+            "format": "date",
+            "title": "Receivedon"
+          },
+          "exchangeRate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "89500.0000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchangerate"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationOut"
+            },
+            "type": "array",
+            "title": "Allocations"
+          },
+          "creditAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "500.00"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creditamount",
+            "description": "Null when the payment is voided"
+          },
+          "voidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voidedat"
+          },
+          "voidReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voidreason"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "receiptNumber",
+          "leaseId",
+          "tenantId",
+          "lease",
+          "tenant",
+          "amount",
+          "currency",
+          "method",
+          "receivedOn",
+          "exchangeRate",
+          "reference",
+          "allocations",
+          "creditAmount",
+          "voidedAt",
+          "voidReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "PaymentOut"
+      },
+      "PaymentPreview": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedAllocation"
+            },
+            "type": "array",
+            "title": "Allocations"
+          },
+          "creditAmount": {
+            "type": "string",
+            "title": "Creditamount",
+            "examples": [
+              "500.00"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "allocations",
+          "creditAmount"
+        ],
+        "title": "PaymentPreview"
+      },
       "PaymentStatus": {
         "type": "string",
         "enum": [
@@ -4459,6 +5692,98 @@
           "PAID"
         ],
         "title": "PaymentStatus"
+      },
+      "PaymentVoid": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "PaymentVoid"
+      },
+      "PlannedAllocation": {
+        "properties": {
+          "rentChargeId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rentchargeid"
+          },
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Leaseid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodstart"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodend"
+          },
+          "amountInChargeCurrency": {
+            "type": "string",
+            "title": "Amountinchargecurrency",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "chargeCurrency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "amountInPaymentCurrency": {
+            "type": "string",
+            "title": "Amountinpaymentcurrency",
+            "examples": [
+              "500.00"
+            ]
+          },
+          "exchangeRate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "examples": [
+                  "89500.0000"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchangerate"
+          },
+          "stillOwed": {
+            "type": "string",
+            "title": "Stillowed",
+            "description": "Of this period afterwards, in the currency of the rent",
+            "examples": [
+              "500.00"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "rentChargeId",
+          "leaseId",
+          "periodStart",
+          "periodEnd",
+          "amountInChargeCurrency",
+          "chargeCurrency",
+          "amountInPaymentCurrency",
+          "exchangeRate",
+          "stillOwed"
+        ],
+        "title": "PlannedAllocation"
       },
       "PlannedCharge": {
         "properties": {

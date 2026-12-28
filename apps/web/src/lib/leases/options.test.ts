@@ -58,12 +58,18 @@ describe("possible actions", () => {
     startDate: "2026-06-01",
     endDate: "2027-05-31",
     protectedEndDate: "2029-05-31",
+    hasPayments: false,
   } as const;
   const on = (day: string, change = {}) => possibleActions({ ...lease, ...change }, day);
 
   it("ends early before the last day, and normally from then on", () => {
     expect(on("2027-05-30")).toMatchObject({ canEnd: false, canTerminate: true });
     expect(on("2027-05-31")).toMatchObject({ canEnd: true, canTerminate: false });
+  });
+
+  it("can't be cancelled once a payment is recorded", () => {
+    expect(on("2026-07-01").canCancel).toBe(true);
+    expect(on("2026-07-01", { hasPayments: true }).canCancel).toBe(false);
   });
 
   it("can only be cancelled before it starts", () => {

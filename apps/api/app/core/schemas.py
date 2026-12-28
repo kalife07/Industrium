@@ -7,14 +7,22 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    PlainSerializer,
     StringConstraints,
     WithJsonSchema,
 )
 from pydantic.alias_generators import to_camel
 
 # Amounts and rates travel as strings, so no client ever turns them into a float.
-Money = Annotated[Decimal, WithJsonSchema({"type": "string", "examples": ["500.00"]})]
+Money = Annotated[
+    Decimal,
+    PlainSerializer(lambda amount: f"{amount:.2f}", when_used="json"),
+    WithJsonSchema({"type": "string", "examples": ["500.00"]}),
+]
 AMOUNT = r"^[0-9]{1,16}(\.[0-9]{1,2})?$"
+
+
+RATE = r"^[0-9]{1,14}(\.[0-9]{1,4})?$"
 
 
 def _amount_text(value: object) -> object:
@@ -28,6 +36,25 @@ MoneyInput = Annotated[
     BeforeValidator(_amount_text),
     Field(gt=0),
     WithJsonSchema({"type": "string", "pattern": AMOUNT, "examples": ["500.00"]}),
+]
+
+
+def _rate_text(value: object) -> object:
+    if not isinstance(value, str) or not re.fullmatch(RATE, value):
+        raise ValueError('Send a rate as text, such as "89500"')
+    return value
+
+
+Rate = Annotated[
+    Decimal,
+    PlainSerializer(lambda rate: f"{rate:.4f}", when_used="json"),
+    WithJsonSchema({"type": "string", "examples": ["89500.0000"]}),
+]
+RateInput = Annotated[
+    Decimal,
+    BeforeValidator(_rate_text),
+    Field(gt=0),
+    WithJsonSchema({"type": "string", "pattern": RATE, "examples": ["89500"]}),
 ]
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]

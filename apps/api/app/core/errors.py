@@ -38,6 +38,26 @@ def not_found() -> ApiError:
     return ApiError(HTTPStatus.NOT_FOUND, "NOT_FOUND", "Not found.")
 
 
+def conflict(code: str, message: str, **details: object) -> ApiError:
+    """The record's state doesn't allow it."""
+    return ApiError(HTTPStatus.CONFLICT, code, message, details)
+
+
+def refused(code: str, message: str, **details: object) -> ApiError:
+    """What was sent can't be used."""
+    return ApiError(HTTPStatus.UNPROCESSABLE_ENTITY, code, message, details)
+
+
+def invalid(field: str, code: str, **details: object) -> ApiError:
+    """The same shape as when a field fails its own check."""
+    return refused(
+        "VALIDATION_ERROR",
+        "Some fields are invalid.",
+        fields=[{"field": field, "code": code}],
+        **details,
+    )
+
+
 def _response(
     status: int, body: ErrorResponse, headers: Mapping[str, str] | None = None
 ) -> JSONResponse:

@@ -113,4 +113,5 @@ export type LeaseFieldName =
   | "rentAmount"
   | "currency"
   | "paymentFrequency"
-  | "finalPeriodAmount";
+  | "finalPeriodAmount"
+  | "notes";

@@ -29,9 +29,10 @@ const TERMS: LeaseFieldName[] = [
   "currency",
   "paymentFrequency",
   "finalPeriodAmount",
+  "notes",
 ];
 
-/** Reads the dates and the rent, which a new lease and a renewal have in common. */
+/** Reads the dates, the rent and the notes, which a new lease and a renewal have in common. */
 async function readTerms(form: FormData, names: LeaseFieldName[]) {
   const t = await getTranslations("form");
   const values = Object.fromEntries(names.map((name) => [name, read(form, name).trim()]));
@@ -54,6 +55,7 @@ async function readTerms(form: FormData, names: LeaseFieldName[]) {
       t("required"),
     ),
     finalPeriodAmount: toAmountText(value("finalPeriodAmount")),
+    notes: value("notes") || null,
   };
   if (value("signedOn") && !terms.signedOn) fields.signedOn = t("dateInvalid");
   if (value("finalPeriodAmount") && !terms.finalPeriodAmount) {
@@ -112,6 +114,18 @@ export async function renewLease(id: string, _: FormState, form: FormData): Prom
     return { ...(await explain(error)), values };
   }
   return redirect({ href: `/leases/${draft.id}`, locale: await getLocale() });
+}
+
+/** The landlord's own notes, which can be changed whatever the state of the lease. */
+export async function saveLeaseNotes(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const values = { notes: read(form, "notes").trim() };
+  try {
+    await apiPatch("/api/v1/leases/{lease_id}", { lease_id: id }, { notes: values.notes || null });
+  } catch (error) {
+    return { ...(await explain(error)), values };
+  }
+  refresh();
+  return { saved: (await getTranslations("leases.notes"))("saved"), values };
 }
 
 /** The API replaces the whole list, so the ones already there are sent again. */

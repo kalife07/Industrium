@@ -8,6 +8,7 @@ import { Contract } from "@/components/leases/contract";
 import { CustomRentList, CustomRents } from "@/components/leases/custom-rents";
 import { Dates } from "@/components/leases/dates";
 import { Rent } from "@/components/leases/list";
+import { Notes } from "@/components/leases/notes";
 import { RentChanges } from "@/components/leases/rent-changes";
 import { PlannedSchedule, Schedule } from "@/components/leases/schedule";
 import { LeaseStatusBadge } from "@/components/leases/status-badge";
@@ -149,6 +150,7 @@ export default async function LeasePage({
             <SignedLeases leaseId={id} />
           </Suspense>
         )}
+        <Notes lease={lease} />
       </div>
 
       <Suspense fallback={<Loading height="h-64" label={t("loading")} />}>

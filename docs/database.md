@@ -197,6 +197,7 @@ The contract. One property and one tenant per lease.
 | `template_version` | text |  |  | Set when the contract is generated |
 | `language_pair` | text |  |  | `AR_FR`, `AR_EN` |
 | `prevailing_language` | text |  |  | Must be one of the two languages in the pair |
+| `notes` | text |  |  | Private to the landlord, and not printed on the contract. Added in migration 0007 |
 
 - **No overlap:** see the SQL below.
 - The start and signature dates must be after 23 July 1992.
@@ -566,7 +567,7 @@ AND organization_id = (SELECT app.ctx_organization_id())
 
 **Column limits:** nobody can change their own role, organization or status through the API's database role. On `organizations`, `status` and `ai_monthly_reading_limit` are also closed. The API can't delete leases or financial records.
 
-Row-level security hides rows, not columns. The portal endpoints must leave out landlord-only fields such as `properties.notes`, `owner_phone` and `next_receipt_number`. Phase 2 lists the exact fields.
+Row-level security hides rows, not columns. The portal endpoints must leave out landlord-only fields such as `properties.notes`, `leases.notes`, `owner_phone` and `next_receipt_number`. Phase 2 lists the exact fields.
 
 **Functions with higher rights**
 

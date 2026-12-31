@@ -197,7 +197,7 @@ All for landlords.
 | `GET /leases` | Filters: `status`, `propertyId`, `tenantId`, `endsBefore`. Latest start first | |
 | `POST /leases` | Saves a draft. Accepts `readingId` (section 11) from phase 5h | `TENANT_ARCHIVED`, `OLD_RENT_NOT_SUPPORTED`, `FINAL_PERIOD_AMOUNT_REQUIRED`, `FINAL_PERIOD_AMOUNT_NOT_ALLOWED`, `READING_NOT_OPEN` |
 | `GET /leases/:id` | | |
-| `PATCH /leases/:id` | Drafts only | `LEASE_NOT_DRAFT`, and those of `POST` |
+| `PATCH /leases/:id` | Drafts only, except when `notes` is the only field sent | `LEASE_NOT_DRAFT`, and those of `POST` |
 | `GET /leases/:id/schedule-preview` | The charges that activation would create. Optional: `chargesFrom` | `LEASE_NOT_DRAFT` |
 | `POST /leases/:id/activate` | Creates the charges | `LEASE_NOT_DRAFT`, `TENANT_ARCHIVED`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_DATES_OVERLAP`, `PROPERTY_STILL_OCCUPIED` |
 | `POST /leases/:id/renew` | Creates a new draft lease. 201 | `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, and those of `POST` |
@@ -224,7 +224,8 @@ All for landlords.
 | `finalPeriodAmount` | depends | depends | Required when the last period is shorter, refused otherwise |
 | `protectedEndDate` | — | — | Calculated. `null` for seasonal leases |
 | `terminatedOn` | — | — | |
-| `templateVersion`, `languagePair`, `prevailingLanguage` | — | — | Set by `/contract`. Cleared if the draft is edited, so an outdated contract isn't used. Entering `signedOn` alone clears nothing, because the contract leaves that date blank to fill in by hand |
+| `templateVersion`, `languagePair`, `prevailingLanguage` | — | — | Set by `/contract`. Cleared if the draft is edited, so an outdated contract isn't used. Changing only `signedOn` or `notes` clears nothing: the contract leaves that date blank to fill in by hand, and never shows the notes |
+| `notes` | optional | optional | Private to the landlord. Can be changed at any time, on its own |
 | `contractDocumentId` | — | — | The current contract, or `null` |
 | `hasPayments` | — | — | Whether a valid payment was recorded for this lease or pays its rent. It can't be cancelled then |
 | `warnings` | — | — | See below |
@@ -234,7 +235,7 @@ All for landlords.
 | Action | Body | Details |
 |---|---|---|
 | `activate` | `signedOn`, `chargesFrom` | Only periods starting on or after `chargesFrom` get a charge; earlier ones count as settled outside the app. Left out, all periods get one |
-| `renew` | `endDate`, `rentAmount` required; `startDate`, `signedOn`, `currency`, `paymentFrequency`, `finalPeriodAmount` optional | Starts the day after the old lease ends unless `startDate` says later. Other values are copied, except `customRents`, which belong to the old dates. Only `ACTIVE` and `ENDED` leases |
+| `renew` | `endDate`, `rentAmount` required; `startDate`, `signedOn`, `currency`, `paymentFrequency`, `finalPeriodAmount`, `notes` optional | Starts the day after the old lease ends unless `startDate` says later. Other values are copied, except `customRents`, which belong to the old dates. Only `ACTIVE` and `ENDED` leases |
 | `change-rent` | `startDate`, `amount`, `agreedOn` required; `endDate`, `note` | From the first day of a payment period that hasn't started to the last day of one, or to the end of the lease. All those periods must be unpaid. Their charges are voided and replaced |
 | `end` | `confirmProtectedPeriod` | |
 | `terminate` | `terminatedOn`, `reason` required; `confirmProtectedPeriod` | `terminatedOn` can't be in the future. Charges for later periods are voided, and anything paid on them becomes credit |

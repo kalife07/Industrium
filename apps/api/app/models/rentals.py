@@ -135,6 +135,7 @@ class Lease(OrganizationRecord):
     prevailing_language: Mapped[Locale | None] = mapped_column(enum(Locale))
     ended_by_renewal: Mapped[bool] = mapped_column(server_default="false")
     """The app closed it when the renewal started. Cancelling that renewal opens it again."""
+    notes: Mapped[str | None]
 
 
 class LeaseCustomRent(OrganizationRecord):

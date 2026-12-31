@@ -438,7 +438,8 @@
       "parties": "Property and tenant",
       "dates": "Dates",
       "rent": "Rent",
-      "terms": "Terms"
+      "terms": "Terms",
+      "notes": "Notes"
     },
     "fields": {
       "propertyId": "Property",
@@ -456,6 +457,7 @@
       "protectedEndDate": "Tenant protected until",
       "terminatedOn": "Ended early on",
       "chargesFrom": "First rent to collect here",
+      "notes": "Private notes",
       "reason": "Reason"
     },
     "hints": {
@@ -465,6 +467,7 @@
       "rentAmount": "The amount due each time, not the yearly total",
       "currency": "USD means fresh dollars",
       "finalPeriodAmount": "Only if the lease ends in the middle of a payment period",
+      "notes": "The tenant never sees them, and they aren't printed on the contract",
       "chargesFrom": "Rent due before this date counts as already settled. Leave empty to charge everything since the first day"
     },
     "seasonal": {
@@ -495,6 +498,11 @@
       "remove": "Remove",
       "varies": "other amounts at times",
       "notCopied": "The different rents of the current lease aren't copied. Add them again on the new draft."
+    },
+    "notes": {
+      "open": "Write or change the notes",
+      "submit": "Save the notes",
+      "saved": "Saved"
     },
     "rentChange": {
       "title": "Rent changes",

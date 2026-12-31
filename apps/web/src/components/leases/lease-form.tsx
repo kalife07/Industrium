@@ -94,6 +94,7 @@ export async function RenewalForm({ lease }: { lease: Lease }) {
         rentAmount: changed ? withoutZeros(changed) : rentAmount,
         currency,
         paymentFrequency,
+        notes: lease.notes ?? "",
       }}
       groups={await termGroups()}
     />
@@ -147,6 +148,10 @@ async function termGroups(seasonal?: Field): Promise<FieldGroup[]> {
         },
       ],
     },
+    {
+      title: t("groups.notes"),
+      fields: [{ name: "notes", label: t("fields.notes"), type: "long", hint: t("hints.notes") }],
+    },
   ];
 }
 
@@ -189,5 +194,6 @@ function toValues(lease: Lease): Record<LeaseFieldName, string> {
     currency: lease.currency,
     paymentFrequency: lease.paymentFrequency,
     finalPeriodAmount: withoutZeros(lease.finalPeriodAmount ?? ""),
+    notes: lease.notes ?? "",
   };
 }

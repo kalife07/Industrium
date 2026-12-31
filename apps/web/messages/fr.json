@@ -438,7 +438,8 @@
       "parties": "Bien et locataire",
       "dates": "Dates",
       "rent": "Loyer",
-      "terms": "Conditions"
+      "terms": "Conditions",
+      "notes": "Notes"
     },
     "fields": {
       "propertyId": "Bien",
@@ -456,6 +457,7 @@
       "protectedEndDate": "Locataire protégé jusqu’au",
       "terminatedOn": "Résilié le",
       "chargesFrom": "Premier loyer à encaisser ici",
+      "notes": "Notes privées",
       "reason": "Motif"
     },
     "hints": {
@@ -465,6 +467,7 @@
       "rentAmount": "Le montant dû à chaque échéance, pas le total annuel",
       "currency": "USD désigne des dollars « fresh »",
       "finalPeriodAmount": "Seulement si le bail se termine au milieu d’une période de paiement",
+      "notes": "Le locataire ne les voit jamais et elles ne figurent pas sur le contrat",
       "chargesFrom": "Les loyers dus avant cette date sont considérés comme déjà réglés. Laissez vide pour tout compter depuis le premier jour"
     },
     "seasonal": {
@@ -495,6 +498,11 @@
       "remove": "Retirer",
       "varies": "autres montants par moments",
       "notCopied": "Les loyers différents du bail en cours ne sont pas copiés. Ajoutez-les à nouveau dans le nouveau brouillon."
+    },
+    "notes": {
+      "open": "Écrire ou modifier les notes",
+      "submit": "Enregistrer les notes",
+      "saved": "Enregistré"
     },
     "rentChange": {
       "title": "Changements de loyer",

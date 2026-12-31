@@ -399,6 +399,7 @@ async def renew(
         "start_date": previous.end_date + ONE_DAY,
         "currency": previous.currency,
         "payment_frequency": previous.payment_frequency,
+        "notes": previous.notes,
     }
     lease = Lease(
         id=uuid4(),
@@ -441,7 +442,9 @@ async def update(
     data: LeaseUpdate,
     today: date,
 ) -> LeaseOut:
-    lease = await _draft(session, landlord.organization.id, lease_id)
+    lease = await _find(session, landlord.organization.id, lease_id, lock=True)
+    if data.model_fields_set != {"notes"}:  # the landlord's own notes are never part of the terms
+        _refuse_unless_draft(lease)
     previous = await _previous(session, lease)
     before = (await _rents(session, lease)).custom
     changes = audit.apply_changes(lease, data, skip={"custom_rents"})
@@ -458,9 +461,11 @@ async def update(
             if column in changes:
                 raise invalid(name, "SET_BY_RENEWAL")
     if changes:
-        await _check_links(session, lease)
-        _check_terms(lease, rents, previous)
-        if changes.keys() - {"signed_on"}:  # the contract leaves that date blank
+        if changes.keys() - {"notes"}:
+            await _check_links(session, lease)
+            _check_terms(lease, rents, previous)
+        # The contract leaves the signature date blank, and never shows the notes.
+        if changes.keys() - {"signed_on", "notes"}:
             lease.template_version = lease.language_pair = lease.prevailing_language = None
         await session.flush()
         if "custom_rents" in changes:

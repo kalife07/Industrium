@@ -64,9 +64,11 @@ test("takes a lease from draft to contract, activation, renewal and an early end
   ).toBeVisible();
   await expect(field(fields.isSeasonal)).toHaveValue("no"); // nothing to type again
   await field(fields.finalPeriodAmount).fill("600");
+  await field(fields.notes).fill("Two keys\nمفتاح للمرآب");
   await button(leases.save).click();
   await expect(heading).toHaveText("Lease Tester");
   await expect(main.getByText(leaseStatus.DRAFT, { exact: true })).toBeVisible();
+  await expect(block(leases.groups.notes)).toContainText("مفتاح للمرآب");
   const planned = block(leases.schedule.planned);
   await expect(planned.getByRole("row")).toHaveCount(13);
   await expect(planned).toContainText("$14,350.00");
@@ -135,6 +137,16 @@ test("takes a lease from draft to contract, activation, renewal and an early end
     .setInputFiles({ name: "signed.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(main.getByRole("link", { name: "signed.pdf" })).toBeVisible();
 
+  // The notes can still be changed, and the renewal below starts with them.
+  const notes = block(leases.groups.notes);
+  await notes.getByText(leases.notes.open).click();
+  await expect(field(fields.notes)).toHaveValue("Two keys\nمفتاح للمرآب");
+  await field(fields.notes).fill("Three keys");
+  await button(leases.notes.submit).click();
+  await expect(notes.getByRole("status")).toHaveText(leases.notes.saved);
+  await expect(notes.getByRole("paragraph").filter({ hasText: "Three keys" })).toBeVisible();
+  await expect(field(fields.notes)).toHaveValue("Three keys");
+
   // Another rent, agreed while the lease is active, for one month.
   const changes = block(leases.rentChange.title);
   await changes.getByText(leases.rentChange.open).click();
@@ -156,6 +168,7 @@ test("takes a lease from draft to contract, activation, renewal and an early end
   await main.getByRole("link", { name: leases.renew.open, exact: true }).click();
   await expect(main.getByText(leases.customRents.notCopied)).toBeVisible();
   await expect(field(fields.startDate)).toHaveValue(day(9, 15));
+  await expect(field(fields.notes)).toHaveValue("Three keys");
   await field(fields.endDate).fill(day(21, 14));
   await field(fields.rentAmount).fill("1800");
   await button(leases.renew.submit).click();

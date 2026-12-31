@@ -2,13 +2,12 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, StringConstraints
+from pydantic import Field
 
 from app.core.pagination import Page, PageRequest
-from app.core.schemas import Input, Money, Name, Output, Phone, not_sent
+from app.core.schemas import Input, Money, Name, Notes, Output, Phone, not_sent
 from app.models.enums import Caza, PropertyStatus, PropertyType
 
-Notes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Area = Annotated[Money, Field(gt=0, max_digits=8, decimal_places=2)]
 Spaces = Annotated[int, Field(ge=0, le=999)]
 # RENTED is never typed in: it comes from the lease.

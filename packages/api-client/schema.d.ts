@@ -334,7 +334,8 @@ export interface paths {
         head?: never;
         /**
          * Update Lease
-         * @description Drafts only. An existing contract no longer counts, so it must be made again.
+         * @description Drafts only, except for the notes. When something printed on the contract changes, it no
+         *     longer counts and must be made again.
          */
         patch: operations["update_lease"];
         trace?: never;
@@ -1216,6 +1217,8 @@ export interface components {
             finalPeriodAmount?: string | null;
             /** Customrents */
             customRents?: components["schemas"]["CustomRent"][];
+            /** Notes */
+            notes?: string | null;
         };
         /** LeaseEnd */
         LeaseEnd: {
@@ -1282,6 +1285,8 @@ export interface components {
             templateVersion: string | null;
             languagePair: components["schemas"]["LanguagePair"] | null;
             prevailingLanguage: components["schemas"]["Locale"] | null;
+            /** Notes */
+            notes: string | null;
             /**
              * Createdat
              * Format: date-time
@@ -1367,6 +1372,8 @@ export interface components {
             finalPeriodAmount?: string | null;
             /** Customrents */
             customRents?: components["schemas"]["CustomRent"][];
+            /** Notes */
+            notes?: string | null;
         };
         /**
          * LeaseStatus
@@ -1428,6 +1435,8 @@ export interface components {
              * @description Replaces them all
              */
             customRents?: components["schemas"]["CustomRent"][];
+            /** Notes */
+            notes?: string | null;
         };
         /**
          * LeaseWarning

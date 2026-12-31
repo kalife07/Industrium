@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import Field, StringConstraints, model_validator
 
 from app.core.pagination import Page, PageRequest
-from app.core.schemas import Input, Money, MoneyInput, Output, ShortText, not_sent
+from app.core.schemas import Input, Money, MoneyInput, Notes, Output, ShortText, not_sent
 from app.models.enums import (
     Currency,
     LanguagePair,
@@ -45,6 +45,7 @@ class LeaseCreate(Input):
     payment_frequency: PaymentFrequency
     final_period_amount: MoneyInput | None = None
     custom_rents: CustomRents = Field(default_factory=list)
+    notes: Notes | None = None
 
 
 class LeaseUpdate(Input):
@@ -59,6 +60,7 @@ class LeaseUpdate(Input):
     payment_frequency: PaymentFrequency = Field(default_factory=not_sent)
     final_period_amount: MoneyInput | None = None
     custom_rents: CustomRents = Field(default_factory=not_sent, description="Replaces them all")
+    notes: Notes | None = None
 
 
 class LeaseRenew(Input):
@@ -75,6 +77,7 @@ class LeaseRenew(Input):
     payment_frequency: PaymentFrequency = Field(default_factory=not_sent)
     final_period_amount: MoneyInput | None = None
     custom_rents: CustomRents = Field(default_factory=list)
+    notes: Notes | None = None
 
 
 class LeaseActivate(Input):
@@ -177,6 +180,7 @@ class LeaseTerms(Output):
     template_version: str | None
     language_pair: LanguagePair | None
     prevailing_language: Locale | None
+    notes: str | None
     created_at: datetime
     updated_at: datetime
 

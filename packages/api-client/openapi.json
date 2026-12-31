@@ -1584,7 +1584,7 @@
           "leases"
         ],
         "summary": "Update Lease",
-        "description": "Drafts only. An existing contract no longer counts, so it must be made again.",
+        "description": "Drafts only, except for the notes. When something printed on the contract changes, it no\nlonger counts and must be made again.",
         "operationId": "update_lease",
         "security": [
           {
@@ -4294,6 +4294,19 @@
             "type": "array",
             "maxItems": 120,
             "title": "Customrents"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
           }
         },
         "additionalProperties": false,
@@ -4482,6 +4495,17 @@
               }
             ]
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -4606,6 +4630,7 @@
           "templateVersion",
           "languagePair",
           "prevailingLanguage",
+          "notes",
           "createdAt",
           "updatedAt",
           "property",
@@ -4697,6 +4722,19 @@
             "type": "array",
             "maxItems": 120,
             "title": "Customrents"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
           }
         },
         "additionalProperties": false,
@@ -4821,6 +4859,19 @@
             "maxItems": 120,
             "title": "Customrents",
             "description": "Replaces them all"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
           }
         },
         "additionalProperties": false,

@@ -62,7 +62,8 @@ async def update_lease(
     request: Request,
     today: Today,
 ) -> LeaseOut:
-    """Drafts only. An existing contract no longer counts, so it must be made again."""
+    """Drafts only, except for the notes. When something printed on the contract changes, it no
+    longer counts and must be made again."""
     return await service.update(session, request, landlord, lease_id, data, today)
 
 

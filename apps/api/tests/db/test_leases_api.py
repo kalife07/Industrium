@@ -202,6 +202,39 @@ def test_changing_a_draft(landlord: LandlordMaker, as_owner: AsOwner) -> None:
     assert code(act(person, lease, "contract", **contract)) == not_draft
 
 
+def test_notes(landlord: LandlordMaker, as_owner: AsOwner) -> None:
+    person = landlord()
+    lease = draft(person, notes=" Prefers calls\nafter 5 ")
+    path = f"/leases/{lease['id']}"
+    assert lease["notes"] == "Prefers calls\nafter 5"
+    done(act(person, lease, "contract", languagePair="AR_FR", prevailingLanguage="ar"))
+    printed = read(person, lease)["contractDocumentId"]
+    assert printed is not None
+    changed = done(person.patch(path, {"notes": "Two keys"}))
+    assert (changed["notes"], changed["contractDocumentId"]) == ("Two keys", printed)
+    assert code(person.patch(path, {"notes": "x" * 2001})) == (422, "VALIDATION_ERROR")
+
+    # The only thing that can still be changed later, whatever happened to the lease.
+    done(act(person, lease, "activate", **SIGNED))
+    mixed = person.patch(path, {"notes": "Three keys", "rentAmount": "1.00"})
+    assert code(mixed) == code(person.patch(path, {})) == (409, "LEASE_NOT_DRAFT")
+    before = read(person, lease)
+    after = done(person.patch(path, {"notes": "Three keys"}))
+    assert after == {**before, "notes": "Three keys", "updatedAt": after["updatedAt"]}
+    assert as_owner(ACTIONS, UUID(lease["id"])).endswith("LEASE_ACTIVATED LEASE_UPDATED")
+
+    new = done(act(person, lease, "renew", endDate="2028-05-31", rentAmount="500.00"))
+    assert new["notes"] == "Three keys"
+    done(act(person, new, "cancel", **WHY))
+    empty = {"endDate": "2028-05-31", "rentAmount": "500.00", "notes": None}
+    assert done(act(person, lease, "renew", **empty))["notes"] is None
+
+    done(act(person, lease, "cancel", **WHY))
+    archived = person.post(f"/tenants/{lease['tenantId']}/archive", {})
+    assert archived.is_success, archived.text
+    assert done(person.patch(path, {"notes": None}))["notes"] is None
+
+
 @pytest.mark.parametrize(
     ("start_date", "end_date", "is_seasonal", "protected", "warnings"),
     [
@@ -1012,6 +1045,7 @@ def test_another_organization_reaches_nothing(
     assert code(stranger.get(f"{path}/schedule-preview")) == missing
     assert code(stranger.get(f"{path}/rent-charges")) == missing
     assert code(stranger.patch(path, {"rentAmount": "1.00"})) == missing
+    assert code(stranger.patch(path, {"notes": "Stolen"})) == missing
     for action, body in {
         "activate": SIGNED,
         "renew": NEXT,

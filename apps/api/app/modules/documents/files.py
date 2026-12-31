@@ -3,6 +3,7 @@
 import io
 import logging
 import warnings
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,9 +14,11 @@ from app.core.storage import MAX_BYTES
 
 MAX_PIXELS = 64_000_000  # above a 48-megapixel phone photo. Protects the server's memory.
 PHOTO_SIDE = 2048
+MAP_SIDE = 4096  # small street names must stay readable
 PHOTO_QUALITY = 85
 ORIENTATION = 0x0112
 MIME_TYPE = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+MAP_FORMATS = ("JPEG", "PNG")
 
 
 logger = logging.getLogger(__name__)
@@ -33,12 +36,12 @@ class CheckedFile:
     mime_type: str
 
 
-def check(content: bytes, *, is_photo: bool) -> CheckedFile:
+def check(content: bytes, *, is_photo: bool, is_map: bool = False) -> CheckedFile:
     """Goes by the content. The file's name and announced type are not trusted."""
     if len(content) > MAX_BYTES:
         raise FileRejectedError("TOO_LARGE")
     if content.startswith(b"%PDF-"):
-        if is_photo:
+        if is_photo or is_map:
             raise FileRejectedError("WRONG_TYPE")
         if b"startxref" not in content[-4096:]:  # the end of the file is missing
             raise FileRejectedError("DAMAGED")
@@ -47,7 +50,10 @@ def check(content: bytes, *, is_photo: bool) -> CheckedFile:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # e.g. odd metadata, which is dropped anyway
-            clean = _photo(content) if is_photo else _scan(content)
+            if is_map:
+                clean = _photo(content, MAP_SIDE, MAP_FORMATS)
+            else:
+                clean = _photo(content) if is_photo else _scan(content)
     except FileRejectedError:
         raise
     except UnidentifiedImageError as error:
@@ -62,19 +68,21 @@ def check(content: bytes, *, is_photo: bool) -> CheckedFile:
     return clean
 
 
-def _open(content: bytes) -> Image.Image:
-    image = Image.open(io.BytesIO(content), formats=list(MIME_TYPE))
+def _open(content: bytes, formats: Iterable[str] = MIME_TYPE) -> Image.Image:
+    image = Image.open(io.BytesIO(content), formats=list(formats))
     if image.width * image.height > MAX_PIXELS:  # known before anything is decoded
         raise FileRejectedError("TOO_MANY_PIXELS")
     return image
 
 
-def _photo(content: bytes) -> CheckedFile:
+def _photo(
+    content: bytes, side: int = PHOTO_SIDE, formats: Iterable[str] = MIME_TYPE
+) -> CheckedFile:
     """Small enough for a phone connection. A new JPEG, so nothing hidden is kept."""
-    image = _open(content)
+    image = _open(content, formats)
     color_profile = image.info.get("icc_profile")
-    image.draft("RGB", (PHOTO_SIDE, PHOTO_SIDE))  # reads a large JPEG at a lower size
-    image.thumbnail((PHOTO_SIDE, PHOTO_SIDE))
+    image.draft("RGB", (side, side))  # reads a large JPEG at a lower size
+    image.thumbnail((side, side))
     image = ImageOps.exif_transpose(image)
     if image.has_transparency_data:
         image = image.convert("RGBA")

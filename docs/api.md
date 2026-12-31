@@ -412,12 +412,12 @@ The API writes the checked copy to a new place. Using the upload link again can'
 
 **Rules**
 
-- PDF, JPEG, PNG and WebP, up to 20 MB. Property and ticket photos can't be PDF. There are at most 10 photos per ticket. The 10 is my proposal.
+- PDF, JPEG, PNG and WebP, up to 20 MB. Property and ticket photos can't be PDF. A property's map (`PROPERTY_MAP`) can only be JPEG or PNG. There are at most 10 photos per ticket. The 10 is my proposal.
 - Generated contracts and receipts can't be uploaded or deleted.
-- Property and ticket photos are stored as JPEG, at most 2048 pixels on the longer side, so pages open quickly on a phone. Scans keep their size and quality.
-- Download links last 5 minutes. The `url` of a photo lasts an hour, because a page with photos stays open longer. Asking for an ID card or passport is logged each time.
+- Property and ticket photos are stored as JPEG, at most 2048 pixels on the longer side, so pages open quickly on a phone. Maps are too, but at most 4096 pixels, so small text stays readable. Scans keep their size and quality.
+- Download links last 5 minutes. The `url` of a photo or map lasts an hour, because a page with pictures stays open longer. Asking for an ID card or passport is logged each time.
 
-**Document:** `id`, `type`, `status`, `fileName`, `mimeType`, `sizeBytes`, the six parent IDs, `url` and `createdAt`. `url` is filled in only for property and ticket photos, so lists can show them directly.
+**Document:** `id`, `type`, `status`, `fileName`, `mimeType`, `sizeBytes`, the six parent IDs, `url` and `createdAt`. `url` is filled in only for maps and for property and ticket photos, so lists can show them directly.
 
 **Reading:** `id`, `documentId`, `kind`, `status`, `fields`, `issues`, `failureCode`.
 

@@ -401,7 +401,7 @@ One row per file. The files themselves are in one private Supabase Storage bucke
 
 | Type | Belongs to |
 |---|---|
-| `TITLE_DEED`, `PROPERTY_PHOTO` | Property |
+| `TITLE_DEED`, `PROPERTY_PHOTO`, `PROPERTY_MAP` (added in migration 0008) | Property |
 | `ID_CARD`, `PASSPORT` | Tenant |
 | `LEASE_CONTRACT` (generated) | Lease |
 | `SIGNED_LEASE` | Lease, or nothing yet while AI reads it |

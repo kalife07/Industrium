@@ -15,7 +15,7 @@ A private test version is online, with fictional data only. It must not hold rea
 |---|---|
 | Accounts | Sign-up with email confirmation, password reset, one login per agency |
 | Dashboard | Occupancy, expected and collected rent by month, overdue rent, leases ending soon |
-| Properties | Units grouped by building, photos, title deeds |
+| Properties | Units grouped by building, photos, maps, title deeds |
 | Tenants | Profiles, ID copies with every access logged, archive |
 | Leases | Rent schedules, a different rent for some periods, rent changes, renewal, three-year protected dates, contracts as PDF in Arabic with French or English |
 | Payments | USD and LBP, dated exchange rates, partial payments, numbered receipts as PDF, voiding with a reason |

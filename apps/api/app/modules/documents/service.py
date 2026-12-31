@@ -33,6 +33,7 @@ from app.modules.documents.schemas import (
 )
 
 PHOTOS = {DocumentType.PROPERTY_PHOTO, DocumentType.TICKET_PHOTO}
+SHOWN = PHOTOS | {DocumentType.PROPERTY_MAP}  # on the page itself, not opened one by one
 IDENTITY = {DocumentType.ID_CARD, DocumentType.PASSPORT}
 GENERATED = {DocumentType.RECEIPT, DocumentType.LEASE_CONTRACT}
 MAX_TICKET_PHOTOS = 10
@@ -44,10 +45,12 @@ EXTENSION = {
     "image/png": "png",
     "image/webp": "webp",
 }
+MAP_TYPES = {files.MIME_TYPE[format] for format in files.MAP_FORMATS}
 # The same rule as the database: which record each type belongs to.
 PARENT_OF = {
     DocumentType.TITLE_DEED: "property_id",
     DocumentType.PROPERTY_PHOTO: "property_id",
+    DocumentType.PROPERTY_MAP: "property_id",
     DocumentType.ID_CARD: "tenant_id",
     DocumentType.PASSPORT: "tenant_id",
     DocumentType.SIGNED_LEASE: "lease_id",
@@ -81,8 +84,12 @@ async def start_upload(
 ) -> UploadLink:
     if data.type in GENERATED:
         raise _refused("DOCUMENT_TYPE_NOT_UPLOADABLE", "The app makes these documents itself.")
-    is_photo = data.type in PHOTOS
-    if data.mime_type not in MIME_TYPES or (is_photo and data.mime_type == "application/pdf"):
+    if data.type is DocumentType.PROPERTY_MAP:
+        if data.mime_type not in MAP_TYPES:
+            raise _refused("FILE_TYPE_NOT_ALLOWED", "Send the map as a JPEG or PNG.")
+    elif data.mime_type not in MIME_TYPES or (
+        data.type in PHOTOS and data.mime_type == "application/pdf"
+    ):
         raise _refused("FILE_TYPE_NOT_ALLOWED", "Send a JPEG, PNG or WebP, or a PDF document.")
     if data.size_bytes > MAX_BYTES:
         raise _refused("FILE_TOO_LARGE", "Files can have up to 20 MB.")
@@ -157,10 +164,10 @@ async def complete(
     if content is None:
         raise _refused("FILE_MISSING", "The file hasn't been uploaded.")
 
-    is_photo = document.type in PHOTOS
+    is_photo, is_map = document.type in PHOTOS, document.type is DocumentType.PROPERTY_MAP
     try:
         checked = await to_thread.run_sync(
-            lambda: files.check(content, is_photo=is_photo), limiter=file_checks
+            lambda: files.check(content, is_photo=is_photo, is_map=is_map), limiter=file_checks
         )
     except files.FileRejectedError as error:
         document.status = DocumentStatus.REJECTED
@@ -300,8 +307,8 @@ async def _get(
 
 
 async def _outputs(storage: Storage, documents: list[Document]) -> list[DocumentOut]:
-    photos = [document.storage_path for document in documents if document.type in PHOTOS]
-    links = await storage.links(photos, PHOTO_LINK)
+    pictures = [document.storage_path for document in documents if document.type in SHOWN]
+    links = await storage.links(pictures, PHOTO_LINK)
     return [
         DocumentOut.model_validate(document).model_copy(
             update={"url": links.get(document.storage_path)}

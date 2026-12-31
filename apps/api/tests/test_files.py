@@ -59,6 +59,18 @@ def test_a_photo_becomes_a_small_upright_jpeg() -> None:
     assert red > 200 > blue  # what was on the left is now at the top
 
 
+def test_a_map_is_a_larger_jpeg() -> None:
+    for format in files.MAP_FORMATS:
+        original = picture(format, (6000, 3000))
+        checked = files.check(original, is_photo=False, is_map=True)
+        assert checked.mime_type == "image/jpeg"
+        assert opened(checked.content).size == (4096, 2048)
+        assert SECRET.encode() not in checked.content
+    for wrong in (picture("WEBP"), PDF, b"<svg/>"):
+        with pytest.raises(files.FileRejectedError, match="WRONG_TYPE"):
+            files.check(wrong, is_photo=False, is_map=True)
+
+
 def test_a_small_photo_is_not_enlarged() -> None:
     assert opened(files.check(picture(), is_photo=True).content).size == (60, 40)
 

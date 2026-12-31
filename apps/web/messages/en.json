@@ -738,6 +738,9 @@
     "photos": "Photos",
     "noPhotos": "No photos yet.",
     "addPhotos": "Add photos",
+    "map": "Map",
+    "noMap": "No map yet. Add a JPEG or PNG picture that shows the property.",
+    "addMap": "Add a map",
     "uploading": "Uploading <n>{name}</n> (<n>{percent}%</n>)",
     "checking": "Checking <n>{name}</n>",
     "delete": "Delete",
@@ -754,6 +757,7 @@
     "addSignedLease": "Add the signed lease",
     "problems": {
       "type": "This type of file isn't accepted. Photos can be JPEG, PNG or WebP; documents can also be PDF",
+      "mapType": "A map must be a JPEG or PNG picture",
       "size": "The file is larger than 20 MB",
       "damaged": "The file is damaged or incomplete",
       "pixels": "The picture has too many pixels. Choose a lower resolution in the camera settings",

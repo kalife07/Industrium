@@ -76,7 +76,7 @@ Shared by every business table: `id` UUID, `organization_id`, `created_at`, `upd
 | Expense category | `BUILDING_MAINTENANCE`, `GENERATOR`, `WATER`, `MUNICIPAL_TAX`, `REPAIR`, `OTHER` |
 | Ticket category | `PLUMBING`, `ELECTRICAL`, `ELEVATOR`, `GENERATOR`, `OTHER` |
 | Ticket status | `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED` |
-| Document type | `TITLE_DEED`, `PROPERTY_PHOTO`, `ID_CARD`, `PASSPORT`, `LEASE_CONTRACT`, `SIGNED_LEASE`, `RECEIPT`, `INVOICE`, `TICKET_PHOTO`, `OTHER` |
+| Document type | `TITLE_DEED`, `PROPERTY_PHOTO`, `PROPERTY_MAP`, `ID_CARD`, `PASSPORT`, `LEASE_CONTRACT`, `SIGNED_LEASE`, `RECEIPT`, `INVOICE`, `TICKET_PHOTO`, `OTHER` |
 | Reading kind / status | `EXPENSE_BILL`, `SIGNED_LEASE` / `PROCESSING`, `READY`, `CONFIRMED`, `DISCARDED`, `FAILED` |
 
 **Rules the database enforces**

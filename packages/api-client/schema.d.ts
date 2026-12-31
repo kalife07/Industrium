@@ -1024,7 +1024,7 @@ export interface components {
          * DocumentType
          * @enum {string}
          */
-        DocumentType: "TITLE_DEED" | "PROPERTY_PHOTO" | "ID_CARD" | "PASSPORT" | "LEASE_CONTRACT" | "SIGNED_LEASE" | "RECEIPT" | "INVOICE" | "TICKET_PHOTO" | "OTHER";
+        DocumentType: "TITLE_DEED" | "PROPERTY_PHOTO" | "PROPERTY_MAP" | "ID_CARD" | "PASSPORT" | "LEASE_CONTRACT" | "SIGNED_LEASE" | "RECEIPT" | "INVOICE" | "TICKET_PHOTO" | "OTHER";
         /** DownloadLink */
         DownloadLink: {
             /** Url */

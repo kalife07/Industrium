@@ -11,6 +11,7 @@ export type UploadTarget = Pick<
   Schemas["UploadRequest"],
   "type" | "propertyId" | "tenantId" | "leaseId"
 >;
+type DocumentType = Schemas["DocumentType"];
 type Started = { documentId: string; url: string } | { problem: string };
 
 /** The API checks everything again: whatever the browser sends here is only a request. */
@@ -27,19 +28,19 @@ export async function startUpload(target: UploadTarget, file: NewFile): Promise<
     });
     return { documentId, url: uploadUrl };
   } catch (error) {
-    return { problem: await explain(error) };
+    return { problem: await explain(error, target.type) };
   }
 }
 
 /** Returns what is wrong with the file, or null when it was accepted. */
-export async function finishUpload(documentId: string): Promise<string | null> {
+export async function finishUpload(type: DocumentType, documentId: string): Promise<string | null> {
   try {
     await apiPost("/api/v1/documents/{document_id}/complete", undefined, {
       values: { document_id: documentId },
       seconds: 60, // a large scan is read, checked and stored again
     });
   } catch (error) {
-    return explain(error);
+    return explain(error, type);
   }
   refresh();
   return null;
@@ -57,13 +58,13 @@ export async function deleteDocument(id: string): Promise<FormState> {
   return {};
 }
 
-async function explain(error: unknown): Promise<string> {
+async function explain(error: unknown, type?: DocumentType): Promise<string> {
   if (!(error instanceof ApiError)) throw error;
   const t = await getTranslations("documents.problems");
   switch (error.detail("reason") || error.code) {
     case "FILE_TYPE_NOT_ALLOWED":
     case "WRONG_TYPE":
-      return t("type");
+      return t(type === "PROPERTY_MAP" ? "mapType" : "type");
     case "FILE_TOO_LARGE":
     case "TOO_LARGE":
       return t("size");

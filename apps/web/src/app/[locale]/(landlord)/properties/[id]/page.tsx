@@ -2,7 +2,11 @@ import type { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
-import { PropertyPhotos, TitleDeeds } from "@/components/documents/property-documents";
+import {
+  PropertyMaps,
+  PropertyPhotos,
+  TitleDeeds,
+} from "@/components/documents/property-documents";
 import { PropertyName, PropertyPlace } from "@/components/properties/place";
 import { StatusBadge } from "@/components/properties/status-badge";
 import { ActionForm } from "@/components/ui/action-form";
@@ -133,6 +137,9 @@ export default async function PropertyPage({ params }: PageProps<"/[locale]/prop
 
       <Suspense fallback={<Loading height="h-40" label={t("loading")} />}>
         <TitleDeeds propertyId={id} />
+      </Suspense>
+      <Suspense fallback={<Loading height="h-64" label={t("loading")} />}>
+        <PropertyMaps propertyId={id} />
       </Suspense>
       <Suspense fallback={<Loading height="h-64" label={t("loading")} />}>
         <PropertyPhotos propertyId={id} />

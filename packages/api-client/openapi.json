@@ -3870,6 +3870,7 @@
         "enum": [
           "TITLE_DEED",
           "PROPERTY_PHOTO",
+          "PROPERTY_MAP",
           "ID_CARD",
           "PASSPORT",
           "LEASE_CONTRACT",

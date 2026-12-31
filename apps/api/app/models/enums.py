@@ -148,6 +148,7 @@ class CommentAuthorRole(StrEnum):
 class DocumentType(StrEnum):
     TITLE_DEED = "TITLE_DEED"
     PROPERTY_PHOTO = "PROPERTY_PHOTO"
+    PROPERTY_MAP = "PROPERTY_MAP"
     ID_CARD = "ID_CARD"
     PASSPORT = "PASSPORT"
     LEASE_CONTRACT = "LEASE_CONTRACT"

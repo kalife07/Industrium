@@ -64,6 +64,15 @@ test("adds a property with a title deed and photos, changes it, then deletes it"
   await expect(photo).toBeVisible();
   await expect(photo).toHaveJSProperty("naturalWidth", 1); // it was really loaded
   await expect(main.getByRole("alert")).toContainText("fake.png");
+
+  const mapInput = main.getByLabel(text.documents.addMap);
+  await mapInput.setInputFiles({ name: "map.pdf", mimeType: "application/pdf", buffer: PDF });
+  await expect(main.getByText(text.documents.problems.mapType)).toBeVisible();
+  await mapInput.setInputFiles({ name: "map.png", mimeType: "image/png", buffer: PNG });
+  const map = main.getByRole("img", { name: "map.png" });
+  await expect(map).toBeVisible();
+  await expect(map).toHaveJSProperty("naturalWidth", 1);
+  await expect(main.getByText(text.documents.problems.mapType)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   await main.getByRole("link", { name: text.properties.edit }).click();
@@ -82,7 +91,7 @@ test("adds a property with a title deed and photos, changes it, then deletes it"
   };
   await deleteProperty();
   await expect(removal.getByRole("alert")).toHaveText(problems.inUse);
-  for (const name of ["sanad.pdf", "front.png"]) {
+  for (const name of ["sanad.pdf", "map.png", "front.png"]) {
     const item = main.getByRole("listitem").filter({
       has: page.getByLabel(text.documents.deleteNamed.replace("{name}", name)),
     });

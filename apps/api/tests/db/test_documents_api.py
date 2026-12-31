@@ -93,6 +93,27 @@ def test_a_photo_loses_its_location_and_can_be_shown(
     assert person.get("/documents", propertyId=unit, type="TITLE_DEED").json()["data"] == []
 
 
+def test_a_map_of_a_property(landlord: LandlordMaker, storage: FakeStorage) -> None:
+    person = landlord()
+    unit = add(person)["id"]
+    about = {"type": "PROPERTY_MAP", "propertyId": unit, "sizeBytes": 1000, "fileName": "map.png"}
+    done = upload(person, storage, picture("PNG"), **about, mimeType="image/png").json()
+    [(path, (content, _))] = storage.files.items()
+    assert SECRET.encode() not in content
+    assert done["url"] == f"http://storage.test/{path}"
+    assert person.get("/documents", propertyId=unit, type="PROPERTY_MAP").json()["data"] == [done]
+    assert person.get("/documents", propertyId=unit, type="PROPERTY_PHOTO").json()["data"] == []
+
+    for other in ("image/webp", "application/pdf"):
+        assert code(start(person, **about, mimeType=other)) == (422, "FILE_TYPE_NOT_ALLOWED")
+    disguised = upload(person, storage, picture("WEBP"), **about, mimeType="image/png")
+    assert code(disguised) == (422, "FILE_REJECTED")
+    assert disguised.json()["details"] == {"reason": "WRONG_TYPE"}
+    lost = {**about, "propertyId": None, "tenantId": str(uuid4()), "mimeType": "image/png"}
+    assert code(start(person, **lost)) == (422, "DOCUMENT_PARENT_INVALID")
+    assert code(person.delete(f"/properties/{unit}")) == (409, "PROPERTY_IN_USE")
+
+
 def test_the_real_type_counts(landlord: LandlordMaker, storage: FakeStorage) -> None:
     person = landlord()
     unit = add(person)["id"]

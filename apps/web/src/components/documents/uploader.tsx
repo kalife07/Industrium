@@ -46,7 +46,7 @@ export function Uploader({
     const started = await startUpload(target, { name, type, size });
     if ("problem" in started) return started.problem;
     if (!(await send(started.url, file, show))) return t("problems.connection");
-    return finishUpload(started.documentId);
+    return finishUpload(target.type, started.documentId);
   }
 
   async function uploadAll(files: File[]) {

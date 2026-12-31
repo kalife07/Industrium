@@ -738,6 +738,9 @@
     "photos": "Photos",
     "noPhotos": "Aucune photo pour l’instant.",
     "addPhotos": "Ajouter des photos",
+    "map": "Carte",
+    "noMap": "Aucune carte pour l’instant. Ajoutez une image JPEG ou PNG qui montre le bien.",
+    "addMap": "Ajouter une carte",
     "uploading": "Envoi de <n>{name}</n> (<n>{percent} %</n>)",
     "checking": "Vérification de <n>{name}</n>",
     "delete": "Supprimer",
@@ -754,6 +757,7 @@
     "addSignedLease": "Ajouter le bail signé",
     "problems": {
       "type": "Type de fichier non accepté. Photos : JPEG, PNG ou WebP ; documents : également PDF",
+      "mapType": "Une carte doit être une image JPEG ou PNG",
       "size": "Le fichier dépasse 20 Mo",
       "damaged": "Le fichier est endommagé ou incomplet",
       "pixels": "Les dimensions de l’image sont trop grandes. Choisissez une résolution plus basse dans l’appareil photo",

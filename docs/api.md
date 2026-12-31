@@ -126,8 +126,8 @@ All for landlords.
 
 | Endpoint | Does | Errors |
 |---|---|---|
-| `GET /properties` | Filters: `status`, `type`, `caza`, `city`, `building`, `q` (reference, building, city, owner). Newest first, or by `reference` when `building` is given | |
-| `GET /property-groups` | The same properties and filters, with the units of a building shown as one entry. Newest first | |
+| `GET /properties` | Filters: `status`, `type`, `caza`, `city`, `building`, `q` (reference, building, city, owner). By the number `reference` starts with, highest first. The rest follow, newest first, or by `reference` when `building` is given | |
+| `GET /property-groups` | The same properties and filters, with the units of a building shown as one entry. By the number the building's name or the single unit's `reference` starts with, highest first. The rest follow, newest first | |
 | `POST /properties` | Creates a property | `REFERENCE_ALREADY_USED` |
 | `GET /properties/:id` | | |
 | `PATCH /properties/:id` | | `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE` |

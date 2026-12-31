@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from datetime import date
 from http import HTTPStatus
+from typing import Any
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
@@ -30,15 +31,21 @@ from app.modules.properties.schemas import (
 )
 
 MOST_BUILDINGS = 200
+ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
 
 
 async def find(
     session: AsyncSession, organization_id: UUID, filters: PropertyFilters, today: date
 ) -> PropertyList:
     query = _filtered(_with_lease(organization_id, today), filters)
-    # Inside a building, by code: A2 comes before A10.
+    # Inside a building, codes without a number in front go by code: A2 comes before A10.
     by_code = (func.length(Property.reference), Property.reference) if filters.building else ()
-    query = query.order_by(*by_code, Property.created_at.desc(), Property.id)
+    query = query.order_by(
+        _highest_number_first(Property.reference),
+        *by_code,
+        Property.created_at.desc(),
+        Property.id,
+    )
     rows, meta = await fetch_page(session, query, filters)
     return PropertyList(data=[_output(*row) for row in rows], meta=meta)
 
@@ -55,6 +62,8 @@ async def find_groups(
         return func.count().filter(unit.status == status)
 
     first_id = func.min(sa.cast(unit.id, String))
+    # The name on the card: the code of a single unit, otherwise the building.
+    title = sa.case((func.count() == 1, func.min(unit.reference)), else_=unit.building)
     query = (
         select(
             unit.building,
@@ -67,7 +76,7 @@ async def find_groups(
             first_id,
         )
         .group_by(unit.building, unit.caza, unit.city, alone)
-        .order_by(func.max(unit.created_at).desc(), first_id)
+        .order_by(_highest_number_first(title), func.max(unit.created_at).desc(), first_id)
     )
     rows, meta = await fetch_page(session, query, filters)
     single = await _by_id(
@@ -89,6 +98,12 @@ async def find_groups(
         )
         groups.append(PropertyGroup(building=summary))
     return PropertyGroupList(data=groups, meta=meta)
+
+
+def _highest_number_first(name: sa.SQLColumnExpression[Any]) -> sa.ColumnElement[Any]:
+    """By the number a name starts with: 101 before 20 before 3. Names without one come last."""
+    digits = func.substring(func.translate(name, ARABIC_DIGITS, "0123456789"), "^[0-9]+")
+    return sa.cast(digits, sa.Numeric).desc().nulls_last()
 
 
 async def _by_id(

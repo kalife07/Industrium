@@ -300,6 +300,23 @@ def test_units_of_a_building_are_grouped(landlord: LandlordMaker, save: Save) ->
     assert pages == [["V2", "V1"], ["J1", "H1"], ["Cedar 3"]]
 
 
+def test_the_highest_number_comes_first(landlord: LandlordMaker) -> None:
+    person = landlord()
+    for name in ("20 Hamra", "101", "Villa 500", "3B", "٤٥ جونية", "7" * 200):
+        add(person, reference=name)
+    assert found(person) == ["7" * 200, "101", "٤٥ جونية", "20 Hamra", "3B", "Villa 500"]
+    assert groups(person) == found(person)
+
+    for name in ("A10", "9", "A2", "10"):
+        add(person, reference=name, building="50 Cedar")
+    add(person, reference="60", building="1 Tower")  # its card shows its own code
+    in_order = ["101", "60", "50 Cedar 4", "٤٥ جونية", "20 Hamra", "3B", "Villa 500"]
+    assert groups(person)[1:] == in_order
+    pages = [name for n in (1, 2, 3) for name in groups(person, page=str(n), pageSize="3")]
+    assert pages[1:] == in_order
+    assert found(person, building="50 Cedar") == ["10", "9", "A2", "A10"]
+
+
 def test_a_single_property_in_the_groups_shows_its_lease(
     landlord: LandlordMaker, save: Save
 ) -> None:

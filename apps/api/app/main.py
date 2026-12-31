@@ -18,6 +18,7 @@ from app.modules.organizations.router import router as organizations_router
 from app.modules.payments.router import router as payments_router
 from app.modules.properties.router import router as properties_router
 from app.modules.tenants.router import router as tenants_router
+from app.modules.utilities.router import router as utilities_router
 
 ROUTERS = [
     health_router,
@@ -30,6 +31,7 @@ ROUTERS = [
     payments_router,
     exchange_rates_router,
     documents_router,
+    utilities_router,
 ]
 
 

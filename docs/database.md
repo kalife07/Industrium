@@ -37,6 +37,7 @@ erDiagram
   payments ||--o{ payment_allocations : "split into"
   rent_charges ||--o{ payment_allocations : "covered by"
   properties |o--o{ expenses : costs
+  properties |o--o| utility_accounts : "costs now"
   properties ||--o{ tickets : about
   leases |o--o{ tickets : "opened under"
   tickets ||--o{ ticket_comments : has
@@ -132,7 +133,7 @@ One rentable unit.
 | `notes` | text |  |  | Private to the landlord |
 
 - `reference` is unique per organization.
-- Can be deleted only if nothing refers to it (leases, expenses, tickets, checked documents).
+- Can be deleted only if nothing refers to it (leases, expenses, tickets, checked documents). Its row in `utility_accounts` goes with it.
 - **Indexes:** `organization_id, status`.
 
 ### `tenants`
@@ -326,6 +327,23 @@ A cost for one property or for a whole building.
 
 - Either a property or a building, not both. A building cost is not split across units.
 - **Indexes:** `organization_id, incurred_on`; `property_id`.
+
+### `utility_accounts`
+
+What a place costs now: one amount per bill, without history. A new amount replaces the old one, and the audit log keeps both. Added in migration 0009. How it relates to `expenses` is to be decided before phase 5e.
+
+| Column | Type | Required | Default | Notes |
+|---|---|---|---|---|
+| `property_id` | uuid |  |  | Empty for a place added by hand |
+| `name` | text |  |  | Only for a place added by hand. It exists nowhere else: no leases, not in the occupancy |
+| `water_amount`, `water_currency` | numeric(18,2), text |  |  | Empty means there is no such bill |
+| `electricity_amount`, `electricity_currency` | numeric(18,2), text |  |  | The same |
+| `tax_amount`, `tax_currency` | numeric(18,2), text |  |  | The same |
+| `maintenance_amount`, `maintenance_currency` | numeric(18,2), text |  |  | The same |
+
+- Exactly one of `property_id` and `name` is filled in, and a property has one row at most.
+- The `add_utility_account` trigger on `properties` adds the row, so every property has one however it was created.
+- **Indexes:** `organization_id`; `property_id` (unique).
 
 ### `exchange_rates`
 
@@ -556,6 +574,7 @@ AND organization_id = (SELECT app.ctx_organization_id())
 | `payments` | Read, add, void own | Read own |
 | `payment_allocations` | Read, add own | Read those of own payments |
 | `expenses` | Read, add, update own until voided | — |
+| `utility_accounts` | Read, add, update own; delete those added by hand | — |
 | `exchange_rates` | Read, add own | — |
 | `tickets` | Read, add, update own | Read own; add on an active lease |
 | `ticket_comments` | Read, add own | Read and add on own tickets |

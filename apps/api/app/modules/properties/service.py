@@ -41,7 +41,7 @@ async def find(
     # Inside a building, codes without a number in front go by code: A2 comes before A10.
     by_code = (func.length(Property.reference), Property.reference) if filters.building else ()
     query = query.order_by(
-        _highest_number_first(Property.reference),
+        highest_number_first(Property.reference),
         *by_code,
         Property.created_at.desc(),
         Property.id,
@@ -76,7 +76,7 @@ async def find_groups(
             first_id,
         )
         .group_by(unit.building, unit.caza, unit.city, alone)
-        .order_by(_highest_number_first(title), func.max(unit.created_at).desc(), first_id)
+        .order_by(highest_number_first(title), func.max(unit.created_at).desc(), first_id)
     )
     rows, meta = await fetch_page(session, query, filters)
     single = await _by_id(
@@ -100,7 +100,7 @@ async def find_groups(
     return PropertyGroupList(data=groups, meta=meta)
 
 
-def _highest_number_first(name: sa.SQLColumnExpression[Any]) -> sa.ColumnElement[Any]:
+def highest_number_first(name: sa.SQLColumnExpression[Any]) -> sa.ColumnElement[Any]:
     """By the number a name starts with: 101 before 20 before 3. Names without one come last."""
     digits = func.substring(func.translate(name, ARABIC_DIGITS, "0123456789"), "^[0-9]+")
     return sa.cast(digits, sa.Numeric).desc().nulls_last()

@@ -34,6 +34,8 @@ LANDLORD_PATHS = [
     f"/payments/{uuid4()}/receipt",
     "/exchange-rates",
     "/exchange-rates/current",
+    "/utilities",
+    f"/utilities/{uuid4()}",
     "/documents?unlinked=true",
     f"/documents/{uuid4()}/download-url",
 ]

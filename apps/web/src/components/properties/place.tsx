@@ -27,7 +27,7 @@ export function PropertyPlace({
   property,
   inBuilding = false,
 }: {
-  property: Property;
+  property: Pick<Property, "building" | "floor" | "neighborhood" | "city" | "caza">;
   inBuilding?: boolean;
 }) {
   const t = useTranslations("properties");

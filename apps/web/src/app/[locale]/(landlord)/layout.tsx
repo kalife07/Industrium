@@ -28,6 +28,7 @@ export default async function LandlordLayout({ children }: LayoutProps<"/[locale
             { href: "/leases", label: t("leases") },
             { href: "/tenants", label: t("tenants") },
             { href: "/payments", label: t("payments") },
+            { href: "/utilities", label: t("utilities") },
             { href: "/settings", label: t("settings") },
           ]}
         />

@@ -17,6 +17,7 @@
     "tenants": "Locataires",
     "leases": "Baux",
     "payments": "Paiements",
+    "utilities": "Charges",
     "settings": "Réglages"
   },
   "form": {
@@ -306,7 +307,7 @@
     },
     "delete": {
       "open": "Supprimer ce bien",
-      "text": "La suppression est définitive. Elle n’est possible que si aucun bail, dépense, demande d’entretien ou document n’est lié à ce bien.",
+      "text": "La suppression est définitive. Elle n’est possible que si aucun bail, dépense, demande d’entretien ou document n’est lié à ce bien. Ses montants dans Charges sont supprimés avec lui.",
       "confirm": "Oui, supprimer"
     },
     "building": {
@@ -702,6 +703,63 @@
       "noAnswer": "Aucune réponse : le paiement est peut-être déjà enregistré. Appuyez de nouveau sur « Enregistrer le paiement » : il n’est jamais enregistré deux fois",
       "changed": "Quelque chose a changé entre-temps. Actualisez la page",
       "receipt": "Le reçu n’a pas pu être ouvert. Réessayez dans un instant"
+    }
+  },
+  "utilities": {
+    "title": "Charges",
+    "intro": "Ce que chaque bien vous coûte actuellement. Chaque bien créé apparaît ici automatiquement.",
+    "loading": "Chargement",
+    "add": "Ajouter manuellement",
+    "addIntro": "Pour un lieu qui ne fait pas partie de vos biens. Il n’apparaît qu’ici : il ne peut pas être loué et ne compte pas dans le taux d’occupation.",
+    "back": "Toutes les charges",
+    "cancel": "Retour sans enregistrer",
+    "search": "Rechercher",
+    "apply": "Afficher les résultats",
+    "clear": "Effacer la recherche",
+    "none": "Rien pour l’instant. Créez un bien ou ajoutez un lieu manuellement.",
+    "noResults": "Aucun résultat pour cette recherche.",
+    "count": "{count, plural, one {# bien} other {# biens}}",
+    "byHand": "Ajouté manuellement",
+    "noAmounts": "Aucun montant pour l’instant",
+    "openProperty": "Ouvrir le bien",
+    "sections": {
+      "utilities": "Eau et électricité",
+      "tax": "Taxe",
+      "maintenance": "Entretien"
+    },
+    "bills": {
+      "water": "Eau",
+      "electricity": "Électricité",
+      "tax": "Taxe",
+      "maintenance": "Entretien"
+    },
+    "fields": {
+      "name": "Nom",
+      "water": "Ce bien a une facture d’eau",
+      "electricity": "Ce bien a une facture d’électricité",
+      "amount": "Montant",
+      "currency": "Devise"
+    },
+    "hints": {
+      "name": "Par exemple : Maison du village",
+      "optional": "Laissez vide s’il n’y en a pas"
+    },
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "create": "Ajouter",
+    "gone": "Cette page n’existe plus. Revenez à la liste",
+    "rename": {
+      "open": "Modifier le nom",
+      "submit": "Enregistrer le nom"
+    },
+    "delete": {
+      "open": "Supprimer ce lieu",
+      "text": "La suppression est définitive. Ses montants sont aussi supprimés.",
+      "confirm": "Oui, supprimer"
+    },
+    "problems": {
+      "lbpDecimals": "Les montants en livres libanaises n’ont pas de décimales",
+      "amountInvalid": "Saisissez un montant supérieur à 0"
     }
   },
   "settings": {

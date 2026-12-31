@@ -118,7 +118,7 @@ pnpm audit:api      # known vulnerabilities in the Python packages; `pnpm audit`
  
 ## Data model
  
-Core tables: `Organization`, `User`, `Property`, `Tenant`, `Lease`, `LeaseCustomRent`, `LeaseRentChange`, `RentCharge`, `Payment`, `PaymentAllocation`, `Expense`, `ExchangeRate`, `Ticket`, `TicketComment`, `Document`, `AuditLog`.
+Core tables: `Organization`, `User`, `Property`, `Tenant`, `Lease`, `LeaseCustomRent`, `LeaseRentChange`, `RentCharge`, `Payment`, `PaymentAllocation`, `Expense`, `UtilityAccount`, `ExchangeRate`, `Ticket`, `TicketComment`, `Document`, `AuditLog`.
  
 - Every business table has `organizationId`, `createdAt` and `updatedAt`. IDs are UUIDs.
 - `Tenant` is a profile, optionally linked to a `User` once the renter accepts a portal invitation. A tenant can exist without a login.
@@ -129,6 +129,7 @@ Core tables: `Organization`, `User`, `Property`, `Tenant`, `Lease`, `LeaseCustom
 - Activating a lease generates its `RentCharge` rows. Overdue status is derived from due date and allocations, never typed in.
 - `PaymentAllocation` links payments to charges, so partial payments and one payment covering several charges both work.
 - `Expense` categories: `BUILDING_MAINTENANCE | GENERATOR | WATER | MUNICIPAL_TAX | REPAIR | OTHER`, with a flag for who bears the cost (landlord or tenant).
+- `UtilityAccount`: the current water, electricity, tax and maintenance amounts of a property, without history. A database trigger adds one for every new property. One added by hand has only a name and exists nowhere else. Decide how it relates to `Expense` before phase 5e.
 - `Ticket`: category (`PLUMBING | ELECTRICAL | ELEVATOR | GENERATOR | OTHER`), photos, status `OPEN → IN_PROGRESS → RESOLVED → CLOSED`.
 - Financial records are never hard-deleted. Void them with a reason and write to `AuditLog`.
  

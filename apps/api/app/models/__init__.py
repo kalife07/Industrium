@@ -10,6 +10,7 @@ from app.models.rentals import (
     TenantInvitation,
 )
 from app.models.support import Document, DocumentReading, Ticket, TicketComment
+from app.models.utilities import UtilityAccount
 
 __all__ = [
     "AuditLog",
@@ -31,4 +32,5 @@ __all__ = [
     "Ticket",
     "TicketComment",
     "User",
+    "UtilityAccount",
 ]

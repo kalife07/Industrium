@@ -171,7 +171,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Property
-         * @description Only when no lease, expense, ticket or document refers to it.
+         * @description Only when no lease, expense, ticket or document refers to it. Its utilities go with it.
          */
         delete: operations["delete_property"];
         options?: never;
@@ -768,6 +768,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/utilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Utilities
+         * @description Every property has one, from the moment it is created.
+         */
+        get: operations["list_utilities"];
+        put?: never;
+        /**
+         * Create Utility
+         * @description For a place that isn't one of the properties. It appears nowhere else.
+         */
+        post: operations["create_utility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/utilities/{utility_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Utility */
+        get: operations["get_utility"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Utility
+         * @description Only one that was added by hand. That of a property is deleted with the property.
+         */
+        delete: operations["delete_utility"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Utility
+         * @description A new amount replaces the one before.
+         */
+        patch: operations["update_utility"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -836,6 +885,24 @@ export interface components {
              * @example 500.00
              */
             credit: string;
+        };
+        /** Bill */
+        Bill: {
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
+            currency: components["schemas"]["Currency"];
+        };
+        /** BillInput */
+        BillInput: {
+            /**
+             * Amount
+             * @example 500.00
+             */
+            amount: string;
+            currency: components["schemas"]["Currency"];
         };
         /**
          * BuildingSummary
@@ -2399,6 +2466,80 @@ export interface components {
             mimeType: string;
             /** Sizebytes */
             sizeBytes: number;
+        };
+        /**
+         * UtilityCreate
+         * @description A place that isn't one of the properties.
+         */
+        UtilityCreate: {
+            /** Name */
+            name: string;
+        };
+        /** UtilityList */
+        UtilityList: {
+            /** Data */
+            data: components["schemas"]["UtilityOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /**
+         * UtilityOut
+         * @description Either `property` or `name` is filled in. The other is null.
+         */
+        UtilityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            property: components["schemas"]["UtilityProperty"] | null;
+            water: components["schemas"]["Bill"] | null;
+            electricity: components["schemas"]["Bill"] | null;
+            tax: components["schemas"]["Bill"] | null;
+            maintenance: components["schemas"]["Bill"] | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
+        };
+        /** UtilityProperty */
+        UtilityProperty: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["PropertyType"];
+            /** Reference */
+            reference: string | null;
+            /** Building */
+            building: string | null;
+            /** Floor */
+            floor: string | null;
+            /** Neighborhood */
+            neighborhood: string | null;
+            /** City */
+            city: string;
+            caza: components["schemas"]["Caza"];
+        };
+        /**
+         * UtilityUpdate
+         * @description A bill that is left out stays as it is. `null` means that there is none.
+         */
+        UtilityUpdate: {
+            /** Name */
+            name?: string;
+            water?: components["schemas"]["BillInput"] | null;
+            electricity?: components["schemas"]["BillInput"] | null;
+            tax?: components["schemas"]["BillInput"] | null;
+            maintenance?: components["schemas"]["BillInput"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -4080,6 +4221,167 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_utilities: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilityList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_utility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UtilityCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_utility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                utility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_utility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                utility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_utility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                utility_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UtilityUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilityOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -9,7 +9,12 @@ import { buttonStyle, cardStyle, dangerButtonStyle, quietButtonStyle } from "./s
 
 const TONES = { main: buttonStyle, danger: dangerButtonStyle, quiet: quietButtonStyle };
 
-export type FieldGroup = { title: string; fields: Field[] };
+export type FieldGroup = {
+  title: string;
+  /** A box to tick. The other fields only show while it is ticked. */
+  onlyIf?: Field;
+  fields: Field[];
+};
 
 /** Checked on the server, so the messages are in the language of the page. Works without JS. */
 export function ActionForm({
@@ -59,10 +64,15 @@ export function ActionForm({
         </p>
       )}
       {fields.map(show)}
-      {groups.map(({ title, fields: grouped }) => (
-        <fieldset key={title} className={cardStyle}>
+      {groups.map(({ title, onlyIf, fields: grouped }) => (
+        <fieldset key={title} className={`${cardStyle} group`}>
           <legend className="float-start w-full pb-4 font-semibold">{title}</legend>
-          <div className="clear-both grid gap-5 sm:grid-cols-2">{grouped.map(show)}</div>
+          {onlyIf && <div className="clear-both">{show(onlyIf)}</div>}
+          <div
+            className={`clear-both gap-5 sm:grid-cols-2 ${onlyIf ? "hidden pt-3 group-has-[input:checked]:grid" : "grid"}`}
+          >
+            {grouped.map(show)}
+          </div>
         </fieldset>
       ))}
       {state.confirm && show({ name: "confirm", label: state.confirm, type: "checkbox" })}

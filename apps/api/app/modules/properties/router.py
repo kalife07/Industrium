@@ -63,7 +63,7 @@ async def delete_property(
     request: Request,
     afterwards: BackgroundTasks,
 ) -> None:
-    """Only when no lease, expense, ticket or document refers to it."""
+    """Only when no lease, expense, ticket or document refers to it. Its utilities go with it."""
     leftovers = await service.delete(session, request, landlord, property_id)
     afterwards.add_task(storage.remove, leftovers)
 

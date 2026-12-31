@@ -151,6 +151,23 @@ Each entry of `GET /property-groups` has `building` or `property`; the other is 
 - Units belong together when building name, caza and city are all the same. A building is still a text field, so a name spelled differently is a separate entry.
 - Only units that match the filters are counted. A building with one matching unit is returned as that `property`.
 
+**Utilities:** what each place costs now. Every property gets an entry when it is created, and loses it when it is deleted.
+
+| Endpoint | Does | Errors |
+|---|---|---|
+| `GET /utilities` | Filter: `q` (name, reference, building, city). By the number the name or `reference` starts with, highest first. The rest follow, newest first | |
+| `POST /utilities` | Adds a place that isn't one of the properties. Body: `name`. It appears nowhere else | |
+| `GET /utilities/:id` | | |
+| `PATCH /utilities/:id` | What isn't sent stays as it is | `UTILITY_OF_A_PROPERTY` when `name` is sent for a property |
+| `DELETE /utilities/:id` | Only one added by hand. 204 | `UTILITY_OF_A_PROPERTY` |
+
+| Field | Create | Change | Notes |
+|---|---|---|---|
+| `id`, `createdAt`, `updatedAt` | — | — | |
+| `property` | — | — | `id`, `type`, `reference`, `building`, `floor`, `neighborhood`, `city`, `caza`, or `null` for a place added by hand |
+| `name` | required | optional | `null` for a property |
+| `water`, `electricity`, `tax`, `maintenance` | — | optional | Each is `{amount, currency}`, or `null` when there is no such bill. A new amount replaces the old one. Field code: `LBP_WITH_DECIMALS` |
+
 ## 6. Tenants
 
 All for landlords.
@@ -507,7 +524,7 @@ Tenants never receive private notes, the owner's details, title-deed details, ex
 | 401 | `NOT_AUTHENTICATED` |
 | 403 | `ACCOUNT_SETUP_REQUIRED`, `ACCOUNT_SUSPENDED`, `ORGANIZATION_SUSPENDED`, `ROLE_NOT_ALLOWED`, `ACCOUNT_NOT_A_TENANT`, `AI_READING_DISABLED` |
 | 404 | `NOT_FOUND`, `CONTRACT_NOT_AVAILABLE`, `EXCHANGE_RATE_NOT_SET` |
-| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `TENANT_IN_USE`, `TENANT_HAS_ACTIVE_LEASE`, `TENANT_ARCHIVED`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `RENT_ALREADY_PAID`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
+| 409, state doesn't allow it | `ACCOUNT_ALREADY_EXISTS`, `ALREADY_LINKED_IN_ORGANIZATION`, `TENANT_ALREADY_LINKED`, `TENANT_NOT_LINKED`, `TENANT_IN_USE`, `TENANT_HAS_ACTIVE_LEASE`, `TENANT_ARCHIVED`, `REFERENCE_ALREADY_USED`, `PROPERTY_HAS_ACTIVE_LEASE`, `PROPERTY_IN_USE`, `PROPERTY_STILL_OCCUPIED`, `UTILITY_OF_A_PROPERTY`, `LEASE_NOT_DRAFT`, `LEASE_NOT_ACTIVE`, `LEASE_DATES_OVERLAP`, `LEASE_NOT_RENEWABLE`, `LEASE_ALREADY_RENEWED`, `LEASE_NOT_YET_ENDED`, `LEASE_PAST_END`, `LEASE_NOT_CANCELLABLE`, `LEASE_HAS_PAYMENTS`, `RENT_ALREADY_PAID`, `LEASE_NOT_PAYABLE`, `CHARGE_NOT_PAYABLE`, `NO_CREDIT_LEFT`, `PAYMENT_VOIDED`, `EXPENSE_VOIDED`, `IDEMPOTENCY_KEY_REUSED`, `TICKET_STATUS_NOT_ALLOWED`, `TICKET_CLOSED`, `DOCUMENT_NOT_PENDING`, `DOCUMENT_NOT_AVAILABLE`, `DOCUMENT_NOT_DELETABLE`, `READING_ALREADY_RUNNING`, `READING_NOT_OPEN`, `RECEIPT_NOT_READY` |
 | 409, needs confirmation | `PROTECTED_PERIOD_CONFIRMATION_REQUIRED`, `RATE_CONFIRMATION_REQUIRED` |
 | 422 | `VALIDATION_ERROR`, `INVITATION_INVALID`, `OLD_RENT_NOT_SUPPORTED`, `FINAL_PERIOD_AMOUNT_REQUIRED`, `FINAL_PERIOD_AMOUNT_NOT_ALLOWED`, `LEASE_SIGNATURE_DATE_REQUIRED`, `LEASE_PROPERTY_MISMATCH`, `BUILDING_NOT_FOUND`, `EXCHANGE_RATE_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `DOCUMENT_TYPE_NOT_UPLOADABLE`, `DOCUMENT_PARENT_INVALID`, `DOCUMENT_NOT_READABLE`, `FILE_TYPE_NOT_ALLOWED`, `FILE_TOO_LARGE`, `FILE_MISSING`, `FILE_REJECTED`, `TOO_MANY_PHOTOS` |
 | 429 | `AI_LIMIT_REACHED` |

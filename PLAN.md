@@ -57,6 +57,7 @@ Shared by every business table: `id` UUID, `organization_id`, `created_at`, `upd
 | `payments` | tenant_id, lease_id, amount, currency, method, received_on, exchange_rate, reference, receipt_number, receipt_snapshot, idempotency_key, voided_at, void_reason |
 | `payment_allocations` | payment_id, rent_charge_id, amount_in_charge_currency, amount_in_payment_currency, exchange_rate |
 | `expenses` | property_id, building, category, borne_by, amount, currency, exchange_rate, incurred_on, vendor, description, voided_at, void_reason |
+| `utility_accounts` | property_id or name, and an amount with its currency for water, electricity, tax and maintenance |
 | `exchange_rates` | rate, effective_date, set_by_user_id |
 | `tickets` | property_id, lease_id, tenant_id, category, title, description, status, resolved_at, closed_at |
 | `ticket_comments` | ticket_id, author_user_id, body |
@@ -125,6 +126,7 @@ Base path `/api/v1`. Lists are paginated, errors carry a stable `code`, and anot
 | Leases | `GET, POST /leases` · `GET, PATCH /leases/:id` (edit drafts only) · `GET /leases/:id/schedule-preview` · `POST /leases/:id/activate`, `/renew`, `/end`, `/terminate`, `/cancel` · `POST /leases/:id/contract` (PDF) · `GET /leases/:id/rent-charges` |
 | Payments | `GET, POST /payments` (`Idempotency-Key` required) · `GET /payments/:id` · `POST /payments/:id/void` · `GET /payments/:id/receipt` |
 | Expenses | `GET, POST /expenses` · `GET, PATCH /expenses/:id` · `POST /expenses/:id/void` |
+| Utilities | `GET, POST /utilities` · `GET, PATCH, DELETE /utilities/:id` |
 | Exchange rates | `GET, POST /exchange-rates` · `GET /exchange-rates/current` |
 | Tickets | `GET, POST /tickets` · `GET /tickets/:id` · `PATCH /tickets/:id/status` · `GET, POST /tickets/:id/comments` |
 | Documents | `POST /documents/upload-url` · `POST /documents/:id/complete` · `GET /documents` · `GET /documents/:id/download-url` · `DELETE /documents/:id` |
@@ -178,7 +180,7 @@ Industrium/
   docs/                        # database.md, api.md
 ```
 
-Feature modules: organizations, properties, tenants, leases, payments, expenses, exchange_rates, tickets, documents, document_readings, dashboard, portal, admin.
+Feature modules: organizations, properties, tenants, leases, payments, expenses, utilities, exchange_rates, tickets, documents, document_readings, dashboard, portal, admin.
 
 Root commands: `pnpm dev`, `build`, `db:up`, `db:migrate`, `db:check`, `db:seed`, `api:types`, `test`, `test:unit`, `test:db`, `test:e2e`, `check`. They call `uv run` for the Python side.
 
@@ -413,7 +415,7 @@ Stop for approval after each one.
 | 5c. Leases | Schedules, another rent for some periods, rent changes on an active lease, protected dates, bilingual contract PDF. The daily job, which also deletes uploads that were never finished. An archived tenant is restored before getting a new lease | Approved on 28 December 2026 |
 | 5d. Payments | Exchange rates, allocation, receipts, and a settings page for the rate and the agency's details | Approved on 28 December 2026 |
 | Launch 1. Private test version | The app online with fictional data only (section 12) | You can sign in and record a payment from your phone |
-| 5e. Expenses | Categories, who bears the cost | CI is green and screens are checked, for this and every step below |
+| 5e. Expenses | Categories, who bears the cost. Before starting, decide how it relates to the Utilities tab, which already holds the current water, electricity, tax and maintenance amounts | CI is green and screens are checked, for this and every step below |
 | 5f. Tickets | Landlord side, photos, status flow | |
 | 5g. Tenant portal | Invitations, receipts, leases, tickets | A tenant is refused on every landlord endpoint |
 | 5h. AI document reading | Bills, then leases | Quality bar in section 7 is met; every form still works with AI off |

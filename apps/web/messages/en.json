@@ -17,6 +17,7 @@
     "tenants": "Tenants",
     "leases": "Leases",
     "payments": "Payments",
+    "utilities": "Utilities",
     "settings": "Settings"
   },
   "form": {
@@ -306,7 +307,7 @@
     },
     "delete": {
       "open": "Delete this property",
-      "text": "This can't be undone. It is only possible if no lease, expense, maintenance ticket or document is linked to the property.",
+      "text": "This can't be undone. It is only possible if no lease, expense, maintenance ticket or document is linked to the property. Its amounts under Utilities are deleted with it.",
       "confirm": "Yes, delete"
     },
     "building": {
@@ -702,6 +703,63 @@
       "noAnswer": "There was no answer, so the payment may already be recorded. Press “Record the payment” again: it is never recorded twice",
       "changed": "Something has changed in the meantime. Reload the page",
       "receipt": "The receipt couldn't be opened. Try again in a moment"
+    }
+  },
+  "utilities": {
+    "title": "Utilities",
+    "intro": "What each property costs you now. Every property you create appears here by itself.",
+    "loading": "Loading",
+    "add": "Add manually",
+    "addIntro": "For a place that isn't in your properties. It only appears here: it can't be leased and doesn't count in the occupancy.",
+    "back": "All utilities",
+    "cancel": "Back without saving",
+    "search": "Search",
+    "apply": "Show results",
+    "clear": "Clear the search",
+    "none": "Nothing here yet. Create a property, or add a place manually.",
+    "noResults": "Nothing matches this search.",
+    "count": "{count, plural, one {# property} other {# properties}}",
+    "byHand": "Added manually",
+    "noAmounts": "No amounts yet",
+    "openProperty": "Open the property",
+    "sections": {
+      "utilities": "Utilities",
+      "tax": "Tax",
+      "maintenance": "Maintenance"
+    },
+    "bills": {
+      "water": "Water",
+      "electricity": "Electricity",
+      "tax": "Tax",
+      "maintenance": "Maintenance"
+    },
+    "fields": {
+      "name": "Name",
+      "water": "This property has a water bill",
+      "electricity": "This property has an electricity bill",
+      "amount": "Amount",
+      "currency": "Currency"
+    },
+    "hints": {
+      "name": "For example: Village house",
+      "optional": "Leave empty if there is none"
+    },
+    "save": "Save",
+    "saved": "Saved",
+    "create": "Add",
+    "gone": "This page no longer exists. Go back to the list",
+    "rename": {
+      "open": "Change the name",
+      "submit": "Save the name"
+    },
+    "delete": {
+      "open": "Delete this place",
+      "text": "This can't be undone. Its amounts are deleted too.",
+      "confirm": "Yes, delete"
+    },
+    "problems": {
+      "lbpDecimals": "Amounts in Lebanese pounds have no decimals",
+      "amountInvalid": "Enter an amount above 0"
     }
   },
   "settings": {

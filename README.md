@@ -19,6 +19,7 @@ A private test version is online, with fictional data only. It must not hold rea
 | Tenants | Profiles, ID copies with every access logged, archive |
 | Leases | Rent schedules, a different rent for some periods, rent changes, renewal, three-year protected dates, contracts as PDF in Arabic with French or English |
 | Payments | USD and LBP, dated exchange rates, partial payments, numbered receipts as PDF, voiding with a reason |
+| Utilities | The current water, electricity, tax and maintenance amounts of every property, and of places added by hand |
 
 Contract templates are drafts until a Lebanese lawyer has approved them.
 

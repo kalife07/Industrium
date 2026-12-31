@@ -112,7 +112,7 @@ One rentable unit.
 
 | Column | Type | Required | Default | Notes |
 |---|---|---|---|---|
-| `type` | text | yes |  | `APARTMENT`, `CHALET`, `OFFICE`, `RETAIL` |
+| `type` | text | yes |  | `APARTMENT`, `CHALET`, `OFFICE`, `RETAIL`, `AGRICULTURE`, `INDUSTRIAL`, `RECREATIONAL`, `SPORT`, `RESTAURANT`, `SHOWROOM`, `WAREHOUSE`, `CAR_DEALER`, `CAR_SERVICE`, `DRIVING_SCHOOL`, `VACANT`, `NOT_FOR_RENT`. All but the first four were added in migration 0006. `VACANT` and `NOT_FOR_RENT` are types here, separate from `status`, and change nothing in the occupancy rate |
 | `status` | text | yes | `VACANT` | `VACANT`, `RENTED`, `UNDER_RENOVATION`. Kept in step with leases (section 7) |
 | `reference` | text |  |  | The landlord's own code |
 | `caza` | text | yes |  | One of the 26 codes in section 10 |

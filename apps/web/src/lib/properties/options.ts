@@ -10,6 +10,18 @@ export const PROPERTY_TYPES = names<PropertyType>({
   CHALET: true,
   OFFICE: true,
   RETAIL: true,
+  AGRICULTURE: true,
+  INDUSTRIAL: true,
+  RECREATIONAL: true,
+  SPORT: true,
+  RESTAURANT: true,
+  SHOWROOM: true,
+  WAREHOUSE: true,
+  CAR_DEALER: true,
+  CAR_SERVICE: true,
+  DRIVING_SCHOOL: true,
+  VACANT: true,
+  NOT_FOR_RENT: true,
 });
 export const PROPERTY_STATUSES = names<PropertyStatus>({
   VACANT: true,

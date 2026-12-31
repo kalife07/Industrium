@@ -115,7 +115,19 @@
     "APARTMENT": "Apartment",
     "CHALET": "Chalet",
     "OFFICE": "Office",
-    "RETAIL": "Shop"
+    "RETAIL": "Shop",
+    "AGRICULTURE": "Agriculture",
+    "INDUSTRIAL": "Industrial",
+    "RECREATIONAL": "Recreational",
+    "SPORT": "Sport",
+    "RESTAURANT": "Restaurant",
+    "SHOWROOM": "Showroom",
+    "WAREHOUSE": "Warehouse",
+    "CAR_DEALER": "Car dealer",
+    "CAR_SERVICE": "Car service",
+    "DRIVING_SCHOOL": "Driving school",
+    "VACANT": "Vacant",
+    "NOT_FOR_RENT": "Not for rent"
   },
   "dashboard": {
     "title": "Dashboard",

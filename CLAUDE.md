@@ -122,7 +122,7 @@ Core tables: `Organization`, `User`, `Property`, `Tenant`, `Lease`, `LeaseCustom
  
 - Every business table has `organizationId`, `createdAt` and `updatedAt`. IDs are UUIDs.
 - `Tenant` is a profile, optionally linked to a `User` once the renter accepts a portal invitation. A tenant can exist without a login.
-- `Property`: type (`APARTMENT | CHALET | OFFICE | RETAIL`), caza, city, neighborhood, building, floor, area in m², parking, storage. Status is `VACANT | RENTED | UNDER_RENOVATION`, kept in sync with leases by the service layer.
+- `Property`: type (`PropertyType` in `models/enums.py`; its `VACANT` and `NOT_FOR_RENT` are separate from the status), caza, city, neighborhood, building, floor, area in m², parking, storage. Status is `VACANT | RENTED | UNDER_RENOVATION`, kept in sync with leases by the service layer.
 - `Lease`: `paymentFrequency` is `ANNUAL | SEMI_ANNUAL | QUARTERLY | MONTHLY`, paid in advance. A property cannot have two active leases with overlapping dates; enforce it in the database.
 - `LeaseCustomRent` gives some whole payment periods of a lease another rent. The landlord enters each amount; never calculate one.
 - `LeaseRentChange` records a rent agreed while the lease is active. It replaces the charges of later, unpaid periods by voiding them and adding new ones.
@@ -164,7 +164,7 @@ Generated leases:
 ### Open legal questions
  
 Confirm with a Lebanese lawyer before launch, and don't guess in code:
-- Does the three-year minimum apply to offices and retail spaces the same way?
+- Does the three-year minimum apply the same way to offices, retail spaces and the other property types, such as agricultural land, warehouses and restaurants?
 - May a lease fix higher rents for later periods inside the three protected years, if the tenant signs it?
 - When may a tenant leave before three years, and with what notice?
 - Must a rent receipt contain particular details, or carry a fiscal stamp?

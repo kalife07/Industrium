@@ -115,7 +115,19 @@
     "APARTMENT": "Appartement",
     "CHALET": "Chalet",
     "OFFICE": "Bureau",
-    "RETAIL": "Local commercial"
+    "RETAIL": "Local commercial",
+    "AGRICULTURE": "Agricole",
+    "INDUSTRIAL": "Industriel",
+    "RECREATIONAL": "Loisirs",
+    "SPORT": "Sport",
+    "RESTAURANT": "Restaurant",
+    "SHOWROOM": "Showroom",
+    "WAREHOUSE": "Entrepôt",
+    "CAR_DEALER": "Concession automobile",
+    "CAR_SERVICE": "Garage automobile",
+    "DRIVING_SCHOOL": "Auto-école",
+    "VACANT": "Vacant",
+    "NOT_FOR_RENT": "Non destiné à la location"
   },
   "dashboard": {
     "title": "Tableau de bord",

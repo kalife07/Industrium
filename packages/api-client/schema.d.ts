@@ -1968,7 +1968,7 @@ export interface components {
          * PropertyType
          * @enum {string}
          */
-        PropertyType: "APARTMENT" | "CHALET" | "OFFICE" | "RETAIL";
+        PropertyType: "APARTMENT" | "CHALET" | "OFFICE" | "RETAIL" | "AGRICULTURE" | "INDUSTRIAL" | "RECREATIONAL" | "SPORT" | "RESTAURANT" | "SHOWROOM" | "WAREHOUSE" | "CAR_DEALER" | "CAR_SERVICE" | "DRIVING_SCHOOL" | "VACANT" | "NOT_FOR_RENT";
         /** PropertyUpdate */
         PropertyUpdate: {
             /** Reference */

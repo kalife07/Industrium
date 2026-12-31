@@ -115,7 +115,19 @@
     "APARTMENT": "شقة",
     "CHALET": "شاليه",
     "OFFICE": "مكتب",
-    "RETAIL": "محل تجاري"
+    "RETAIL": "محل تجاري",
+    "AGRICULTURE": "زراعي",
+    "INDUSTRIAL": "صناعي",
+    "RECREATIONAL": "ترفيهي",
+    "SPORT": "رياضي",
+    "RESTAURANT": "مطعم",
+    "SHOWROOM": "صالة عرض",
+    "WAREHOUSE": "مستودع",
+    "CAR_DEALER": "معرض سيارات",
+    "CAR_SERVICE": "مركز صيانة سيارات",
+    "DRIVING_SCHOOL": "مدرسة تعليم قيادة",
+    "VACANT": "شاغر",
+    "NOT_FOR_RENT": "غير معروض للإيجار"
   },
   "dashboard": {
     "title": "لوحة المتابعة",

@@ -69,7 +69,7 @@ Shared by every business table: `id` UUID, `organization_id`, `created_at`, `upd
 | Name | Values |
 |---|---|
 | Role | `ADMIN`, `LANDLORD`, `TENANT` |
-| Property type / status | `APARTMENT`, `CHALET`, `OFFICE`, `RETAIL` / `VACANT`, `RENTED`, `UNDER_RENOVATION` |
+| Property type / status | `APARTMENT`, `CHALET`, `OFFICE`, `RETAIL`, `AGRICULTURE`, `INDUSTRIAL`, `RECREATIONAL`, `SPORT`, `RESTAURANT`, `SHOWROOM`, `WAREHOUSE`, `CAR_DEALER`, `CAR_SERVICE`, `DRIVING_SCHOOL`, `VACANT`, `NOT_FOR_RENT` / `VACANT`, `RENTED`, `UNDER_RENOVATION` |
 | Lease status | `DRAFT`, `ACTIVE`, `ENDED`, `TERMINATED`, `CANCELLED` |
 | Payment frequency | `MONTHLY`, `QUARTERLY`, `SEMI_ANNUAL`, `ANNUAL` |
 | Payment method | `CASH`, `BANK_TRANSFER`, `MONEY_TRANSFER`, `CHEQUE` |
@@ -458,7 +458,7 @@ Not in the MVP: online card payments, native apps, accounting exports, pre-1992 
 
 **For a Lebanese lawyer, before launch**
 
-- Does the three-year minimum apply to offices and retail in the same way?
+- Does the three-year minimum apply in the same way to offices, shops and the other property types, such as agricultural land, warehouses and restaurants?
 - Does renewing a one-year lease continue the original three years or start a new period?
 - Can a lease fix higher rents for later periods inside the three protected years, if the tenant signs it?
 - When can a tenant leave early, and with what notice?

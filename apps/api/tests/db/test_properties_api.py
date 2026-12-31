@@ -12,6 +12,7 @@ from app.models.enums import (
     ExpenseCategory,
     LeaseStatus,
     PropertyStatus,
+    PropertyType,
 )
 from tests.db.conftest import Person
 from tests.db.test_dashboard_api import Books
@@ -143,6 +144,13 @@ def test_filters_and_search(landlord: LandlordMaker) -> None:
     }.items():
         assert found(person, q=words) == expected, words
     assert person.get("/properties", organizationId=str(uuid4())).status_code == 422
+
+
+def test_every_type_can_be_chosen(landlord: LandlordMaker) -> None:
+    person = landlord()
+    for type in PropertyType:
+        add(person, reference=type.value, type=type.value)
+        assert found(person, type=type.value) == [type.value]
 
 
 def test_pages(landlord: LandlordMaker) -> None:

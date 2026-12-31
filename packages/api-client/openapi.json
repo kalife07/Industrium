@@ -6379,7 +6379,19 @@
           "APARTMENT",
           "CHALET",
           "OFFICE",
-          "RETAIL"
+          "RETAIL",
+          "AGRICULTURE",
+          "INDUSTRIAL",
+          "RECREATIONAL",
+          "SPORT",
+          "RESTAURANT",
+          "SHOWROOM",
+          "WAREHOUSE",
+          "CAR_DEALER",
+          "CAR_SERVICE",
+          "DRIVING_SCHOOL",
+          "VACANT",
+          "NOT_FOR_RENT"
         ],
         "title": "PropertyType"
       },
